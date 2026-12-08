@@ -399,7 +399,7 @@ const conditionCategoryById = {
   friendly: 'Relações', helpful: 'Relações', hostile: 'Relações', indifferent: 'Relações', unfriendly: 'Relações',
 };
 
-function ConditionsView({ activeConditions, automaticConditions, deathThreshold, onSetCondition }) {
+function ConditionsView({ activeConditions, automaticConditions, currentHp, deathThreshold, onSetCondition }) {
   const [isPickerOpen, setIsPickerOpen] = useState(false);
   const [query, setQuery] = useState('');
   const pickerRef = useRef(null);
@@ -478,11 +478,11 @@ function ConditionsView({ activeConditions, automaticConditions, deathThreshold,
           <p>{condition.id === 'doomed' ? `Reduz para ${deathThreshold} o valor de Morrendo em que Amiri morre.` : condition.id === 'dying' ? `${condition.description} Limite para morrer: ${deathThreshold}.` : condition.description}</p>
           <div className="condition-card-controls">
             {condition.scalable && <div className="condition-stepper" aria-label={`Nível de ${condition.name}`}>
-              <button type="button" className="condition-step-button" onClick={() => onSetCondition(condition.id, Math.max(0, manualValue - 1))} aria-label={`Diminuir ${condition.name}`} disabled={manualValue <= 0}>&#8722;</button>
+              <button type="button" className="condition-step-button" onClick={() => onSetCondition(condition.id, Math.max(condition.id === 'dying' && currentHp === 0 ? 1 : 0, manualValue - 1))} aria-label={`Diminuir ${condition.name}`} disabled={manualValue <= (condition.id === 'dying' && currentHp === 0 ? 1 : 0)}>&#8722;</button>
               <span className="condition-step-value">{automaticValue > 0 && manualValue <= automaticValue ? `${automaticValue} ${condition.id === 'clumsy' ? 'pelo equipamento' : 'automático'}` : `Valor ${manualValue}`}</span>
               <button type="button" className="condition-step-button" onClick={() => onSetCondition(condition.id, Math.min(maxValue, condition.id === 'dying' && manualValue === 0 ? 1 + (activeConditions.wounded ?? 0) : manualValue + 1))} aria-label={`Aumentar ${condition.name}`} disabled={manualValue >= maxValue}>+</button>
             </div>}
-            {manualValue > 0 && <button type="button" className="condition-remove-button" onClick={() => onSetCondition(condition.id, 0)} aria-label={`Remover ${condition.name}`} title={`Remover ${condition.name}`}>
+            {manualValue > 0 && !(condition.id === 'dying' && currentHp === 0) && <button type="button" className="condition-remove-button" onClick={() => onSetCondition(condition.id, 0)} aria-label={`Remover ${condition.name}`} title={`Remover ${condition.name}`}>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 3v6m4-6v6" /></svg>
             </button>}
           </div>
@@ -777,7 +777,8 @@ export default function App() {
     setActiveConditions(current => {
       const definition = conditions.find(condition => condition.id === id);
       const maximum = id === 'dying' ? Math.max(0, deathThreshold) : definition?.max;
-      const clampedValue = Math.max(0, Math.min(definition?.scalable ? maximum : 1, nextValue));
+      const minimum = id === 'dying' && currentHp === 0 && deathThreshold > 0 ? 1 : 0;
+      const clampedValue = Math.max(minimum, Math.min(definition?.scalable ? maximum : 1, nextValue));
       const next = { ...current };
       if (clampedValue === 0) delete next[id];
       else next[id] = clampedValue;
@@ -785,7 +786,6 @@ export default function App() {
       return next;
     });
     if (id === 'dying' && value > 0) { setStableAtZero(false); setCurrentHp(0); }
-    if (id === 'dying' && previousValue > 0 && nextValue === 0 && currentHp === 0) setStableAtZero(true);
     if (id === 'drained' && nextValue > previousValue) updateCurrentHp(currentHp - (nextValue - previousValue) * Math.max(1, character.level));
   }
 
@@ -869,7 +869,7 @@ export default function App() {
         </div>
       </header>
 
-      {sheetView === 'acoes' ? <ActionsView isRaging={isRaging} toggleRage={toggleRage} isTwoHanded={isTwoHanded} setIsTwoHanded={setIsTwoHanded} inventory={inventory} equippedItems={equippedItems} attackPenalties={statPenalties} attackCircumstancePenalty={conditionAttackCircumstancePenalty(conditionLevels)} strengthDamagePenalty={conditionValue(conditionLevels, 'enfeebled')} /> : sheetView === 'talentos' ? <TalentsView /> : sheetView === 'inventario' ? <InventoryView inventory={inventory} equippedItems={equippedItems} onMoveItem={moveInventoryItem} onToggleEquipped={toggleEquippedItem} /> : sheetView === 'condicoes' ? <ConditionsView activeConditions={activeConditions} automaticConditions={automaticConditions} deathThreshold={deathThreshold} onSetCondition={setCondition} /> : sheetView === 'detalhes' ? <DetailsView /> : <>
+      {sheetView === 'acoes' ? <ActionsView isRaging={isRaging} toggleRage={toggleRage} isTwoHanded={isTwoHanded} setIsTwoHanded={setIsTwoHanded} inventory={inventory} equippedItems={equippedItems} attackPenalties={statPenalties} attackCircumstancePenalty={conditionAttackCircumstancePenalty(conditionLevels)} strengthDamagePenalty={conditionValue(conditionLevels, 'enfeebled')} /> : sheetView === 'talentos' ? <TalentsView /> : sheetView === 'inventario' ? <InventoryView inventory={inventory} equippedItems={equippedItems} onMoveItem={moveInventoryItem} onToggleEquipped={toggleEquippedItem} /> : sheetView === 'condicoes' ? <ConditionsView activeConditions={activeConditions} automaticConditions={automaticConditions} currentHp={currentHp} deathThreshold={deathThreshold} onSetCondition={setCondition} /> : sheetView === 'detalhes' ? <DetailsView /> : <>
       <h2 className="vitals-heading section-title tab-view-enter">Defesas</h2>
       <div className="vitals-cluster tab-view-enter">
         <section className="defenses-display" aria-label="Resistências e imunidades">
