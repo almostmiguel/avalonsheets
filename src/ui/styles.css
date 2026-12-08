@@ -536,3 +536,15 @@ html:fullscreen, html:fullscreen body, html:fullscreen #root { width: 100%; heig
   .talent-expand-mark, .action-expand-mark, .condition-step-button, .condition-picker-plus, .condition-option-plus, .inventory-equip-button, .action-state-button, .vitality-edit, .temporary-hp-editor button { font-size: clamp(11px, 1.15cqw, 12px) !important; }
   .pf2e-action-glyph, .talent-actions .pf2e-action-glyph { font-size: clamp(12px, 1.2cqw, 13px) !important; }
 }
+
+/* Shared entry scale and rhythm across the Actions, Talents, and Inventory tabs. */
+.immersive-sheet { --entry-title-size: .96cqw; --entry-description-size: .84cqw; --entry-meta-size: .72cqw; }
+.talent-heading-text strong, .action-card-name, .inventory-item-name { color: var(--text); font: 700 var(--entry-title-size)/1.2 'Bespoke Sans', sans-serif; }
+.talent-card summary, .action-card > summary, .inventory-item summary, .inventory-backpack > summary { min-height: 3.8cqh; gap: .62cqw; padding: .42cqh .3cqw; }
+.talent-card-content > p, .action-card > p, .action-card-content > p, .inventory-item-content > p, .inventory-backpack-content > p { padding: .2cqh .4cqw .65cqh 2cqw; color: var(--frame); font-size: var(--entry-description-size); line-height: 1.4; }
+.talent-heading-text small, .talent-actions, .talent-source-name, .action-source-link, .inventory-quantity, .inventory-bulk-indicator { font-size: var(--entry-meta-size); }
+.talent-card, .action-card, .inventory-item { border-bottom-color: color-mix(in srgb, var(--text) 12%, transparent); }
+.talent-card summary:hover, .talent-card summary:focus-visible, .action-card > summary:hover, .action-card > summary:focus-visible, .inventory-item summary:hover, .inventory-item summary:focus-visible, .inventory-backpack > summary:hover, .inventory-backpack > summary:focus-visible { color: var(--cream); background: color-mix(in srgb, var(--accent) 8%, transparent); }
+@media (orientation: landscape) and (max-width: 1024px) and (pointer: coarse) {
+  .immersive-sheet { --entry-title-size: clamp(12px, 1.25cqw, 13px); --entry-description-size: clamp(12px, 1.2cqw, 13px); --entry-meta-size: clamp(11px, 1.15cqw, 12px); }
+}
