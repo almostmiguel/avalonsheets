@@ -226,13 +226,16 @@ function WeaponAttackCard({ name, children }) {
   </details>;
 }
 
-function ActionsView({ isRaging, toggleRage, isTwoHanded, setIsTwoHanded, inventory, equippedItems, attackPenalties }) {
-  const damageBonus = 4 + (isRaging ? 6 : 0);
+function ActionsView({ isRaging, toggleRage, isTwoHanded, setIsTwoHanded, inventory, equippedItems, attackPenalties, attackCircumstancePenalty, strengthDamagePenalty }) {
+  const swordDamageBonus = 4 - strengthDamagePenalty + (isRaging ? 6 : 0);
+  const thrownDamageBonus = 4 - strengthDamagePenalty;
+  const fistDamageBonus = 4 - strengthDamagePenalty + (isRaging ? 1 : 0);
+  const damageText = value => value >= 0 ? `+ ${value}` : `− ${Math.abs(value)}`;
   const swordEquipped = inventory.worn.some(item => item.key === 'bastard-sword') && Boolean(equippedItems['bastard-sword']);
   const javelinEquipped = inventory.worn.some(item => item.key === 'javelin') && Boolean(equippedItems.javelin);
-  const swordAttack = 7 - attackPenalties.str;
-  const javelinAttack = 5 - attackPenalties.dex;
-  const fistAttack = 7 - attackPenalties.str;
+  const swordAttack = 7 - attackPenalties.str - attackCircumstancePenalty;
+  const javelinAttack = 5 - attackPenalties.dex - attackCircumstancePenalty;
+  const fistAttack = 7 - attackPenalties.str - attackCircumstancePenalty;
   const rageTalent = character.talents.classAbilities.find(talent => talent.key === 'rage');
   const quickTemperedTalent = character.talents.classAbilities.find(talent => talent.key === 'quick-tempered');
   const suddenChargeTalent = character.talents.class.find(talent => talent.key === 'sudden-charge');
@@ -245,7 +248,7 @@ function ActionsView({ isRaging, toggleRage, isTwoHanded, setIsTwoHanded, invent
           <TraitList traits={['twoHand']} />
           <div className="weapon-attack-stats">
             <div><span>B&#243;nus de ataque</span><strong>{swordAttack >= 0 ? '+' : ''}{swordAttack} / {swordAttack - 5} / {swordAttack - 10}</strong></div>
-            <div className="weapon-damage-row"><span>Dano cortante</span><span className="weapon-attack-damage-value"><strong>1d{isTwoHanded ? 12 : 8} + {damageBonus}</strong><button type="button" className={"weapon-grip-toggle compact" + (isTwoHanded ? ' active' : '')} onClick={() => setIsTwoHanded(value => !value)} aria-label={isTwoHanded ? 'Empunhar espada com uma m&#227;o' : 'Empunhar espada com duas m&#227;os'} aria-pressed={isTwoHanded} title={isTwoHanded ? 'Empunhar com uma m&#227;o' : 'Empunhar com duas m&#227;os'}>
+            <div className="weapon-damage-row"><span>Dano cortante</span><span className="weapon-attack-damage-value"><strong>1d{isTwoHanded ? 12 : 8} {damageText(swordDamageBonus)}</strong><button type="button" className={"weapon-grip-toggle compact" + (isTwoHanded ? ' active' : '')} onClick={() => setIsTwoHanded(value => !value)} aria-label={isTwoHanded ? 'Empunhar espada com uma m&#227;o' : 'Empunhar espada com duas m&#227;os'} aria-pressed={isTwoHanded} title={isTwoHanded ? 'Empunhar com uma m&#227;o' : 'Empunhar com duas m&#227;os'}>
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3 21 10l-2 2-2-2-8 8-3-3 8-8-2-2 2-2Z" /><path d="m4 17 3 3-2 1-3-3 2-1Z" /><path d="M4 13 2 11M8 21l-2 2" /></svg>
               </button></span></div>
           </div>
@@ -254,14 +257,14 @@ function ActionsView({ isRaging, toggleRage, isTwoHanded, setIsTwoHanded, invent
           <TraitList traits={['thrown']} />
           <div className="weapon-attack-stats">
             <div><span>B&#243;nus de ataque</span><strong>{javelinAttack >= 0 ? '+' : ''}{javelinAttack} / {javelinAttack - 5} / {javelinAttack - 10}</strong></div>
-            <div><span>Dano perfurante</span><strong>1d6 + 4</strong></div>
+            <div><span>Dano perfurante</span><strong>1d6 {damageText(thrownDamageBonus)}</strong></div>
           </div>
         </WeaponAttackCard>}
         <WeaponAttackCard name="Soco">
           <TraitList traits={['agile', 'finesse', 'nonlethal', 'unarmed']} />
           <div className="weapon-attack-stats">
             <div><span>B&#243;nus de ataque</span><strong>{fistAttack >= 0 ? '+' : ''}{fistAttack} / {fistAttack - 4} / {fistAttack - 8}</strong></div>
-            <div><span>Dano contundente</span><strong>1d4 + {isRaging ? 5 : 4}</strong></div>
+            <div><span>Dano contundente</span><strong>1d4 {damageText(fistDamageBonus)}</strong></div>
           </div>
         </WeaponAttackCard>
       </section>
@@ -393,7 +396,7 @@ function ConditionsView({ activeConditions, automaticConditions, deathThreshold,
   const searchRef = useRef(null);
   const active = conditions.filter(condition => (activeConditions[condition.id] ?? 0) > 0 || (automaticConditions[condition.id] ?? 0) > 0);
   const normalize = value => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase();
-  const matchingConditions = conditions.filter(condition => normalize(condition.name).includes(normalize(query)));
+  const matchingConditions = conditions.filter(condition => !condition.automaticOnly && normalize(condition.name).includes(normalize(query)));
 
   useEffect(() => {
     if (!isPickerOpen) return undefined;
@@ -451,7 +454,7 @@ function ConditionsView({ activeConditions, automaticConditions, deathThreshold,
         return <article className="condition-card" key={condition.id}>
           <div className="condition-card-heading">
             <h3>{condition.name}{condition.scalable && <strong>{value}</strong>}</h3>
-            {automaticValue > 0 && <span className="condition-source">Equipamento</span>}
+            {automaticValue > 0 && <span className="condition-source">{condition.id === 'clumsy' ? 'Equipado' : condition.id === 'unconscious' ? 'PV 0 / Morrendo' : ['blinded', 'prone'].includes(condition.id) ? 'Inconsciente' : condition.id === 'dead' ? 'Limite de Morrendo' : 'Automática'}</span>}
           </div>
           <p>{condition.id === 'doomed' ? `Reduz para ${deathThreshold} o valor de Morrendo em que Amiri morre.` : condition.id === 'dying' ? `${condition.description} Limite para morrer: ${deathThreshold}.` : condition.description}</p>
           <div className="condition-card-controls">
@@ -508,8 +511,38 @@ function conditionCheckPenalty(conditionState, attribute) {
   return Math.max(universalPenalty, conditionValue(conditionState, attributeConditions[attribute]));
 }
 
-function conditionAcPenalty(conditionState) {
-  return ['offGuard', 'grabbed', 'restrained', 'prone'].some(id => conditionValue(conditionState, id) > 0) ? 2 : 0;
+function conditionSkillPenalty(conditionState, attribute) {
+  return Math.max(conditionCheckPenalty(conditionState, attribute), conditionValue(conditionState, 'fascinated') > 0 ? 2 : 0);
+}
+
+function conditionPerceptionPenalty(conditionState) {
+  return Math.max(
+    conditionCheckPenalty(conditionState, 'wis'),
+    conditionValue(conditionState, 'fascinated') > 0 ? 2 : 0,
+    conditionValue(conditionState, 'deafened') > 0 ? 2 : 0,
+    conditionValue(conditionState, 'blinded') > 0 ? 4 : 0,
+    conditionValue(conditionState, 'unconscious') > 0 ? 4 : 0,
+  );
+}
+
+function conditionAcStatusPenalty(conditionState) {
+  return Math.max(conditionCheckPenalty(conditionState, 'dex'), conditionValue(conditionState, 'fatigued') > 0 ? 1 : 0, conditionValue(conditionState, 'unconscious') > 0 ? 4 : 0);
+}
+
+function conditionAcCircumstancePenalty(conditionState) {
+  return ['offGuard', 'confused', 'grabbed', 'restrained', 'prone', 'paralyzed', 'unconscious'].some(id => conditionValue(conditionState, id) > 0) ? 2 : 0;
+}
+
+function conditionAttackCircumstancePenalty(conditionState) {
+  return conditionValue(conditionState, 'prone') > 0 ? 2 : 0;
+}
+
+function conditionSavePenalty(conditionState, attribute) {
+  return Math.max(
+    conditionCheckPenalty(conditionState, attribute),
+    conditionValue(conditionState, 'fatigued') > 0 ? 1 : 0,
+    attribute === 'dex' && conditionValue(conditionState, 'unconscious') > 0 ? 4 : 0,
+  );
 }
 
 function FloatingSheetMenu({ onSelect, onReset }) {
@@ -562,6 +595,7 @@ function readSavedSheet(id) {
       ...(saved.equippedItems && typeof saved.equippedItems === 'object' ? { equippedItems: saved.equippedItems } : {}),
       ...(saved.activeConditions && typeof saved.activeConditions === 'object' ? { activeConditions: saved.activeConditions } : {}),
       ...(Number.isFinite(saved.currentHp) ? { currentHp: saved.currentHp } : {}),
+      ...(typeof saved.stableAtZero === 'boolean' ? { stableAtZero: saved.stableAtZero } : {}),
       ...(Number.isFinite(saved.temporaryHp) ? { temporaryHp: saved.temporaryHp } : {}),
       ...(Array.isArray(saved.heroPoints) && saved.heroPoints.length === 3 ? { heroPoints: saved.heroPoints.map(Boolean) } : {}),
       ...(typeof saved.isRaging === 'boolean' ? { isRaging: saved.isRaging } : {}),
@@ -581,6 +615,7 @@ export default function App() {
   const [equippedItems, setEquippedItems] = useState(() => savedInitial.equippedItems ?? Object.fromEntries([...character.inventory.worn, ...character.inventory.stowed].filter(item => item.equippable).map(item => [item.key, Boolean(item.equipped)])));
   const [activeConditions, setActiveConditions] = useState(() => savedInitial.activeConditions ?? {});
   const [currentHp, setCurrentHp] = useState(() => Math.max(0, Math.min(character.stats.hp.max, savedInitial.currentHp ?? character.stats.hp.max)));
+  const [stableAtZero, setStableAtZero] = useState(() => savedInitial.stableAtZero ?? false);
   const [editingHp, setEditingHp] = useState(false);
   const [temporaryHp, setTemporaryHp] = useState(() => Math.max(0, savedInitial.temporaryHp ?? 0));
   const [editingTemporaryHp, setEditingTemporaryHp] = useState(false);
@@ -596,14 +631,29 @@ export default function App() {
     }
   }, [activePalette]);
   const swordEquipped = inventory.worn.some(item => item.key === 'bastard-sword') && Boolean(equippedItems['bastard-sword']);
-  const conditionLevels = { ...activeConditions, clumsy: Math.max(conditionValue(activeConditions, 'clumsy'), swordEquipped ? 1 : 0) };
+  const deathThreshold = 4 + (character.talents.general.some(talent => talent.key === 'diehard') ? 1 : 0) - conditionValue(activeConditions, 'doomed');
+  const dyingValue = conditionValue(activeConditions, 'dying');
+  const isUnconscious = currentHp === 0 || dyingValue > 0 || conditionValue(activeConditions, 'unconscious') > 0;
+  const automaticConditions = {
+    clumsy: swordEquipped ? 1 : 0,
+    unconscious: isUnconscious ? 1 : 0,
+    blinded: isUnconscious ? 1 : 0,
+    prone: isUnconscious ? 1 : 0,
+    dead: deathThreshold <= 0 || dyingValue >= deathThreshold ? 1 : 0,
+  };
+  const conditionLevels = {
+    ...activeConditions,
+    clumsy: Math.max(conditionValue(activeConditions, 'clumsy'), automaticConditions.clumsy, conditionValue(activeConditions, 'encumbered') > 0 ? 1 : 0),
+    unconscious: Math.max(conditionValue(activeConditions, 'unconscious'), automaticConditions.unconscious),
+    blinded: Math.max(conditionValue(activeConditions, 'blinded'), automaticConditions.blinded),
+    prone: Math.max(conditionValue(activeConditions, 'prone'), automaticConditions.prone),
+  };
   const statPenalties = Object.fromEntries(['str', 'dex', 'con', 'int', 'wis', 'cha'].map(attribute => [attribute, conditionCheckPenalty(conditionLevels, attribute)]));
   const maxHp = Math.max(1, character.stats.hp.max - conditionValue(conditionLevels, 'drained') * character.level);
-  const deathThreshold = Math.max(1, 4 + (character.talents.general.some(talent => talent.key === 'diehard') ? 1 : 0) - conditionValue(conditionLevels, 'doomed'));
   const savingThrows = [
-    { key: 'fortitude', label: 'Fortitude', ...character.stats.fortitude, value: character.stats.fortitude.value - conditionCheckPenalty(conditionLevels, 'con') },
-    { key: 'reflex', label: 'Reflexos', ...character.stats.reflex, value: character.stats.reflex.value - conditionCheckPenalty(conditionLevels, 'dex') },
-    { key: 'will', label: 'Vontade', ...character.stats.will, value: character.stats.will.value - conditionCheckPenalty(conditionLevels, 'wis') },
+    { key: 'fortitude', label: 'Fortitude', ...character.stats.fortitude, value: character.stats.fortitude.value - conditionSavePenalty(conditionLevels, 'con') },
+    { key: 'reflex', label: 'Reflexos', ...character.stats.reflex, value: character.stats.reflex.value - conditionSavePenalty(conditionLevels, 'dex') },
+    { key: 'will', label: 'Vontade', ...character.stats.will, value: character.stats.will.value - conditionSavePenalty(conditionLevels, 'wis') },
   ];
   const equippedArmor = inventory.worn.find(item => item.equipmentType === 'armor' && equippedItems[item.key]);
   const armorProficiencyKey = equippedArmor?.proficiencyKey ?? 'unarmored';
@@ -613,25 +663,30 @@ export default function App() {
   const dexterityModifier = character.attributes.find(attribute => attribute.key === 'dex')?.mod ?? 0;
   const armorDexterity = Math.min(dexterityModifier, equippedArmor?.dexCap ?? Infinity);
   const calculatedAc = 10 + armorDexterity + proficiencyLevel + proficiencyBonus + (equippedArmor?.armorBonus ?? 0);
-  const effectiveAc = calculatedAc - Math.max(conditionValue(conditionLevels, 'clumsy'), conditionValue(conditionLevels, 'frightened'), conditionValue(conditionLevels, 'sickened')) - conditionAcPenalty(conditionLevels);
-  const effectivePerception = character.stats.perception.value - conditionCheckPenalty(conditionLevels, 'wis');
+  const effectiveAc = calculatedAc - conditionAcStatusPenalty(conditionLevels) - conditionAcCircumstancePenalty(conditionLevels);
+  const effectivePerception = character.stats.perception.value - conditionPerceptionPenalty(conditionLevels);
   const effectiveClassDc = character.stats.classDc.value - conditionCheckPenalty(conditionLevels, 'str');
-  const effectiveSpeed = ['immobilized', 'grabbed', 'restrained'].some(id => conditionValue(conditionLevels, id) > 0) ? 0 : character.stats.speed.value;
+  const effectiveSpeed = ['immobilized', 'grabbed', 'restrained'].some(id => conditionValue(conditionLevels, id) > 0) ? 0 : Math.max(1.5, character.stats.speed.value - (conditionValue(conditionLevels, 'encumbered') > 0 ? 3 : 0));
   const temporaryHpRatio = Math.min(temporaryHp / maxHp, 1);
   const heartGlow = temporaryHp > 0 ? 0.12 + temporaryHpRatio * 0.48 : 0;
   const showRageArtwork = isRaging && rageArtworkLoaded;
 
   useEffect(() => {
     try {
-      window.localStorage.setItem(sheetStorageKey(character.id), JSON.stringify({ inventory, equippedItems, activeConditions, currentHp, temporaryHp, heroPoints, isRaging, isTwoHanded }));
+      window.localStorage.setItem(sheetStorageKey(character.id), JSON.stringify({ inventory, equippedItems, activeConditions, currentHp, stableAtZero, temporaryHp, heroPoints, isRaging, isTwoHanded }));
     } catch (error) {
       console.warn('Não foi possível guardar o estado da ficha neste navegador.', error);
     }
-  }, [inventory, equippedItems, activeConditions, currentHp, temporaryHp, heroPoints, isRaging, isTwoHanded]);
+  }, [inventory, equippedItems, activeConditions, currentHp, stableAtZero, temporaryHp, heroPoints, isRaging, isTwoHanded]);
 
   useEffect(() => {
     setCurrentHp(current => Math.min(current, maxHp));
   }, [maxHp]);
+
+  useEffect(() => {
+    if (currentHp !== 0 || dyingValue > 0 || stableAtZero || deathThreshold <= 0) return;
+    setActiveConditions(current => current.dying ? current : { ...current, dying: Math.min(deathThreshold, 1 + conditionValue(current, 'wounded')) });
+  }, [currentHp, dyingValue, stableAtZero, deathThreshold]);
 
   useEffect(() => {
     const sheet = sheetRef.current;
@@ -673,24 +728,41 @@ export default function App() {
     const nextHp = Math.max(0, Math.min(maxHp, Math.round(Number(value) || 0)));
     setCurrentHp(nextHp);
     if (nextHp > 0) {
+      setStableAtZero(false);
       setActiveConditions(current => {
-        if (!(current.dying > 0)) return current;
-        return { ...current, dying: 0, wounded: Math.min(4, (current.wounded ?? 0) + 1) };
+        const next = { ...current };
+        if (next.dying > 0) {
+          delete next.dying;
+          next.wounded = Math.min(999, (current.wounded ?? 0) + 1);
+        }
+        delete next.unconscious;
+        return next;
+      });
+    } else if (currentHp > 0 && deathThreshold > 0) {
+      setStableAtZero(false);
+      setActiveConditions(current => {
+        if (current.dying > 0) return current;
+        return { ...current, dying: Math.min(deathThreshold, 1 + conditionValue(current, 'wounded')) };
       });
     }
   }
 
   function setCondition(id, value) {
+    const previousValue = conditionValue(activeConditions, id);
+    const nextValue = Math.max(0, Math.round(Number(value) || 0));
     setActiveConditions(current => {
       const definition = conditions.find(condition => condition.id === id);
-      const maximum = id === 'dying' ? deathThreshold : definition?.max;
-      const nextValue = Math.max(0, Math.min(definition?.scalable ? maximum : 1, Math.round(Number(value) || 0)));
+      const maximum = id === 'dying' ? Math.max(0, deathThreshold) : definition?.max;
+      const clampedValue = Math.max(0, Math.min(definition?.scalable ? maximum : 1, nextValue));
       const next = { ...current };
-      if (nextValue === 0) delete next[id];
-      else next[id] = nextValue;
+      if (clampedValue === 0) delete next[id];
+      else next[id] = clampedValue;
+      if (id === 'dying' && previousValue > 0 && clampedValue === 0) next.wounded = Math.min(999, conditionValue(current, 'wounded') + 1);
       return next;
     });
-    if (id === 'dying' && value > 0) setCurrentHp(0);
+    if (id === 'dying' && value > 0) { setStableAtZero(false); setCurrentHp(0); }
+    if (id === 'dying' && previousValue > 0 && nextValue === 0 && currentHp === 0) setStableAtZero(true);
+    if (id === 'drained' && nextValue > previousValue) updateCurrentHp(currentHp - (nextValue - previousValue) * Math.max(1, character.level));
   }
 
   function moveInventoryItem(key, target) {
@@ -728,6 +800,7 @@ export default function App() {
     setEquippedItems(Object.fromEntries([...character.inventory.worn, ...character.inventory.stowed].filter(item => item.equippable).map(item => [item.key, Boolean(item.equipped)])));
     setActiveConditions({});
     setCurrentHp(character.stats.hp.max);
+    setStableAtZero(false);
     setTemporaryHp(0);
     setHeroPoints([true, false, false]);
     setIsRaging(false);
@@ -772,7 +845,7 @@ export default function App() {
         </div>
       </header>
 
-      {sheetView === 'acoes' ? <ActionsView isRaging={isRaging} toggleRage={toggleRage} isTwoHanded={isTwoHanded} setIsTwoHanded={setIsTwoHanded} inventory={inventory} equippedItems={equippedItems} attackPenalties={statPenalties} /> : sheetView === 'talentos' ? <TalentsView /> : sheetView === 'inventario' ? <InventoryView inventory={inventory} equippedItems={equippedItems} onMoveItem={moveInventoryItem} onToggleEquipped={toggleEquippedItem} /> : sheetView === 'condicoes' ? <ConditionsView activeConditions={activeConditions} automaticConditions={{ clumsy: swordEquipped ? 1 : 0 }} deathThreshold={deathThreshold} onSetCondition={setCondition} /> : sheetView === 'detalhes' ? <DetailsView /> : <>
+      {sheetView === 'acoes' ? <ActionsView isRaging={isRaging} toggleRage={toggleRage} isTwoHanded={isTwoHanded} setIsTwoHanded={setIsTwoHanded} inventory={inventory} equippedItems={equippedItems} attackPenalties={statPenalties} attackCircumstancePenalty={conditionAttackCircumstancePenalty(conditionLevels)} strengthDamagePenalty={conditionValue(conditionLevels, 'enfeebled')} /> : sheetView === 'talentos' ? <TalentsView /> : sheetView === 'inventario' ? <InventoryView inventory={inventory} equippedItems={equippedItems} onMoveItem={moveInventoryItem} onToggleEquipped={toggleEquippedItem} /> : sheetView === 'condicoes' ? <ConditionsView activeConditions={activeConditions} automaticConditions={automaticConditions} deathThreshold={deathThreshold} onSetCondition={setCondition} /> : sheetView === 'detalhes' ? <DetailsView /> : <>
       <h2 className="vitals-heading section-title tab-view-enter">Defesas</h2>
       <div className="vitals-cluster tab-view-enter">
         <section className="defenses-display" aria-label="Resistências e imunidades">
@@ -871,7 +944,7 @@ export default function App() {
             {skills.map(skill => <div className="skill-item" key={skill.key}>
               <span className="skill-name">{skill.name}</span>
               <span className="skill-attribute" title={`Atributo-chave: ${skillAttributes[skill.attr].name}`} aria-label={`Atributo-chave: ${skillAttributes[skill.attr].name}`}>{skillAttributes[skill.attr].short}</span>
-              {(() => { const mod = skill.mod - statPenalties[skill.attr]; return <strong>{mod >= 0 ? `+${mod}` : mod}</strong>; })()}
+              {(() => { const mod = skill.mod - conditionSkillPenalty(conditionLevels, skill.attr); return <strong>{mod >= 0 ? `+${mod}` : mod}</strong>; })()}
               <span className={`skill-rank ${skill.proficiency}`} aria-label={skill.proficiency === 'trained' ? 'Treinado' : 'Destreinado'}>
                 {proficiencyTierLabels.map(label => <i className="tier-dot" key={label} data-tier={label} title={label} tabIndex={0} role="img" aria-label={label} />)}
               </span>
