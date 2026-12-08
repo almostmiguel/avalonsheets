@@ -10,6 +10,7 @@ const CharacterContext = React.createContext(null);
 const useCharacter = () => React.useContext(CharacterContext);
 const proficiencyTierLabels = ['Treinado', 'Especialista', 'Mestre', 'Lendário'];
 const languageTraits = {
+  Vudrani: { label: 'Vudrani', description: 'Língua falada em Vudra, terra natal de Sajan.' },
   Comum: { label: 'Comum', description: 'Também chamado Taldano, é amplamente usado como língua comum na região do Mar Interior.' },
   Hallit: { label: 'Hallit', description: 'Língua dos Kellids, falada sobretudo nas terras setentrionais de Avistan, incluindo o Reino dos Senhores dos Mamutes.' },
 };
@@ -168,6 +169,34 @@ function TalentsView() {
   </section>;
 }
 
+function SpellsView({ focusPoints, onCastSpell, onRefocus }) {
+  const character = useCharacter();
+  const spellcasting = character.spells ?? {};
+  const focusMax = spellcasting.focusPool?.max ?? 0;
+  const spells = spellcasting.focusSpells ?? [];
+
+  return <section className="spells-view tab-view-enter" aria-label={`Feitiços de ${character.name}`}>
+    <h2 className="section-title">Feitiços</h2>
+    <div className="spells-scroll">
+      {focusMax > 0 && <section className="focus-pool-panel" aria-label="Pontos de foco">
+        <div className="focus-pool-heading">
+          <div><h3>Pontos de foco</h3><span>Recupera 1 ponto ao Refocar durante 10 minutos.</span></div>
+          <strong>{focusPoints}<small> / {focusMax}</small></strong>
+        </div>
+        <div className="focus-pool-pips" role="img" aria-label={`${focusPoints} de ${focusMax} pontos de foco disponíveis`}>
+          {Array.from({ length: focusMax }, (_, index) => <i className={index < focusPoints ? 'available' : ''} key={index} />)}
+        </div>
+        <button type="button" className="focus-refocus-button" onClick={onRefocus} disabled={focusPoints >= focusMax}>Refocar · 10 min</button>
+      </section>}
+      {spells.length > 0 && <section className="action-feature-group spell-feature-group" aria-label="Feitiços de foco">
+        <h3>Feitiços de foco</h3>
+        {spells.map(spell => <ActionCard key={spell.key} action={spell} onAction={() => onCastSpell(spell)} actionLabel={`Lançar · ${spell.focusCost ?? 1} PF`} actionDisabled={focusPoints < (spell.focusCost ?? 1)} />)}
+      </section>}
+      {!focusMax && !spells.length && <p className="actions-empty">Esta personagem não tem feitiços registados.</p>}
+    </div>
+  </section>;
+}
+
 function ActionIcon({ type }) {
   if (!type || type === 'activity') return null;
   const labels = { one: 'Uma a\u00e7\u00e3o', two: 'Duas a\u00e7\u00f5es', three: 'Tr\u00eas a\u00e7\u00f5es', free: 'A\u00e7\u00e3o livre', reaction: 'Rea\u00e7\u00e3o' };
@@ -176,7 +205,7 @@ function ActionIcon({ type }) {
   return <span className="pf2e-action-glyph" role="img" aria-label={label} title={label}>{glyphs[type] ?? glyphs.one}</span>;
 }
 
-function ActionCard({ action, onAction, actionLabel, actionActive = false }) {
+function ActionCard({ action, onAction, actionLabel, actionActive = false, actionDisabled = false }) {
   const { isOpen, contentRef, toggle } = useAnimatedDisclosure();
   return <details className="action-card" open={isOpen}>
     <summary aria-expanded={isOpen} onClick={toggle}>
@@ -188,7 +217,7 @@ function ActionCard({ action, onAction, actionLabel, actionActive = false }) {
       <TraitList traits={action.traits} />
       <p>{action.description}</p>
       {onAction && <div className="action-card-controls">
-        <button type="button" className={`action-state-button${actionActive ? ' active' : ''}`} onClick={onAction} aria-pressed={actionActive}>{actionLabel}</button>
+        <button type="button" className={`action-state-button${actionActive ? ' active' : ''}`} onClick={onAction} aria-pressed={actionActive} disabled={actionDisabled}>{actionLabel}</button>
       </div>}
     </div>}
   </details>;
@@ -199,7 +228,7 @@ function ActionCategory({ category }) {
   return <details className="action-category" open={isOpen}>
     <summary aria-expanded={isOpen} onClick={toggle}>
       <span className="action-expand-mark" aria-hidden="true">+</span>
-      <span>{category.title}</span>
+      <span className="action-category-title">{category.title}</span>
       <small>{category.actions.length}</small>
     </summary>
     {isOpen && <div className="action-category-list" ref={contentRef}>
@@ -230,8 +259,50 @@ function WeaponAttackCard({ name, children }) {
   </details>;
 }
 
-function ActionsView({ isRaging, toggleRage, isTwoHanded, setIsTwoHanded, inventory, equippedItems, attackPenalties, attackCircumstancePenalty, strengthDamagePenalty }) {
+function ActionsView({ isRaging, toggleRage, isTwoHanded, setIsTwoHanded, tigerStanceActive, setTigerStanceActive, inventory, equippedItems, attackPenalties, attackCircumstancePenalty, strengthDamagePenalty }) {
   const character = useCharacter();
+  if (character.id === 'sajan') {
+    const activeAttacks = (character.weaponAttacks ?? []).filter(attack => {
+      if (attack.key === 'tiger-claw' && !tigerStanceActive) return false;
+      if (!attack.itemKey) return true;
+      return inventory.worn.some(item => item.key === attack.itemKey) && Boolean(equippedItems[attack.itemKey]);
+    });
+    const talentActions = [...character.talents.classAbilities, ...character.talents.class.filter(action => action.actionType)];
+    const itemActions = inventory.worn.filter(item => ['minor-elixir', 'bottled-lightning'].includes(item.key) && (item.quantity ?? 0) > 0);
+    return <section className="actions-view tab-view-enter" aria-label={`Ações de ${character.name}`}>
+      <h2 className="section-title">Ações</h2>
+      <div className="actions-scroll">
+        <section className="action-feature-group" aria-label="Ataques com arma">
+          <h3>Ataques com arma</h3>
+          {activeAttacks.map(attack => {
+            const penalty = attackPenalties[attack.ability ?? 'dex'] + attackCircumstancePenalty;
+            const map = (attack.map ?? [attack.bonus, attack.bonus - 5, attack.bonus - 10]).map(value => value - penalty);
+            const damage = attack.damage.replace(/([+-])\s*(\d+)$/, (_, sign, amount) => {
+              const adjusted = Number(amount) - ((attack.damageAbility ?? 'str') === 'str' ? strengthDamagePenalty : 0);
+              return adjusted < 0 ? `- ${Math.abs(adjusted)}` : `${sign} ${adjusted}`;
+            });
+            return <WeaponAttackCard name={attack.name} key={attack.key}>
+              <TraitList traits={attack.traits} />
+              <div className="weapon-attack-stats">
+                <div><span>Bónus de ataque</span><strong>{map.map(value => `${value >= 0 ? '+' : ''}${value}`).join(' / ')}</strong></div>
+                <div><span>Dano {attack.damageType}</span><strong>{damage}</strong></div>
+              </div>
+            </WeaponAttackCard>;
+          })}
+          {!activeAttacks.length && <p className="actions-empty">Equipa uma arma no inventário para a mostrar aqui.</p>}
+        </section>
+        <section className="action-feature-group" aria-label="Talentos e habilidades com ações">
+          <h3>Talentos e habilidades</h3>
+          {talentActions.map(action => <ActionCard key={action.key} action={action} onAction={action.key === 'tiger-stance' ? () => setTigerStanceActive(active => !active) : undefined} actionLabel={tigerStanceActive ? 'Sair da postura' : 'Assumir postura'} actionActive={action.key === 'tiger-stance' && tigerStanceActive} />)}
+        </section>
+        {itemActions.length > 0 && <section className="action-feature-group" aria-label="Itens com ações">
+          <h3>Itens</h3>
+          {itemActions.map(item => <ActionCard key={item.key} action={{ name: `${item.name} ×${item.quantity}`, actionType: 'one', traits: item.traits, description: item.description }} />)}
+        </section>}
+        <div className="action-categories"><MechanicsGroup /></div>
+      </div>
+    </section>;
+  }
   const swordDamageBonus = 4 - strengthDamagePenalty + (isRaging ? 6 : 0);
   const thrownDamageBonus = 4 - strengthDamagePenalty;
   const fistDamageBonus = 4 - strengthDamagePenalty + (isRaging ? 1 : 0);
@@ -244,6 +315,7 @@ function ActionsView({ isRaging, toggleRage, isTwoHanded, setIsTwoHanded, invent
   const rageTalent = character.talents.classAbilities.find(talent => talent.key === 'rage');
   const quickTemperedTalent = character.talents.classAbilities.find(talent => talent.key === 'quick-tempered');
   const suddenChargeTalent = character.talents.class.find(talent => talent.key === 'sudden-charge');
+  const lifeElixir = [...inventory.worn, ...inventory.stowed].find(item => item.key === 'minor-elixir' && (item.quantity ?? 0) > 0);
   return <section className="actions-view tab-view-enter" aria-label={`Ações de ${character.name}`}>
     <h2 className="section-title">Ações</h2>
     <div className="actions-scroll">
@@ -265,7 +337,7 @@ function ActionsView({ isRaging, toggleRage, isTwoHanded, setIsTwoHanded, invent
             <div><span>Dano perfurante</span><strong>1d6 {damageText(thrownDamageBonus)}</strong></div>
           </div>
         </WeaponAttackCard>}
-        <WeaponAttackCard name="Soco">
+        <WeaponAttackCard name="Golpe Desarmado">
           <TraitList traits={['agile', 'finesse', 'nonlethal', 'unarmed']} />
           <div className="weapon-attack-stats">
             <div><span>B&#243;nus de ataque</span><strong>{fistAttack >= 0 ? '+' : ''}{fistAttack} / {fistAttack - 4} / {fistAttack - 8}</strong></div>
@@ -283,7 +355,7 @@ function ActionsView({ isRaging, toggleRage, isTwoHanded, setIsTwoHanded, invent
 
       <section className="action-feature-group" aria-label="Itens com ações">
         <h3>Itens</h3>
-        <ActionCard action={{ name: 'Elixir da vida menor ×2', actionType: 'one', description: 'Consumível alquímico. Beber o elixir recupera 1d6 PV e concede +1 de bônus de item nos salvamentos contra doenças e venenos durante 10 minutos.' }} />
+        {lifeElixir && <ActionCard action={{ name: `${lifeElixir.name} ×${lifeElixir.quantity}`, actionType: 'one', description: lifeElixir.description }} />}
       </section>
 
       <div className="action-categories"><MechanicsGroup /></div>
@@ -501,20 +573,21 @@ function ConditionsView({ activeConditions, automaticConditions, currentHp, deat
 
 function DetailsView() {
   const character = useCharacter();
+  const details = character.details ?? {};
   const personalDetails = [
-    ['Idade', character.details.age], ['Altura', character.details.height], ['Peso', character.details.weight],
-    ['Género', character.details.gender], ['Pronomes', character.details.pronouns],
+    ['Idade', details.age], ['Altura', details.height], ['Peso', details.weight],
+    ['Género', details.gender], ['Pronomes', details.pronouns],
   ];
   const originDetails = [
-    ['Facção', character.details.faction], ['Etnia', character.details.ethnicity],
-    ['Nacionalidade', character.details.nationality], ['Terra natal', character.details.homeland],
+    ['Facção', details.faction], ['Etnia', details.ethnicity],
+    ['Nacionalidade', details.nationality], ['Terra natal', details.homeland],
   ];
   return <section className="details-view tab-view-enter" aria-label="Detalhes da personagem">
     <h2 className="section-title">Detalhes</h2>
     <div className="details-grid">
       <section className="details-panel details-flavor">
         <div className="details-flavor-heading"><span>História</span><i aria-hidden="true">✦</i></div>
-        <p>{character.details.flavor}</p>
+        <p>{details.flavor}</p>
       </section>
       <section className="details-panel details-meta-panel details-origin">
         <h3>Origem</h3>
@@ -528,7 +601,7 @@ function DetailsView() {
         <h3>Línguas e características</h3>
         <div className="details-facts">
           <div className="details-fact"><span>Idiomas</span><div className="details-fact-chips">{character.languages.map((language, index) => <TraitChip trait={languageTraits[language] ?? { label: language, description: `Idioma conhecido por ${character.name}.` }} index={index} key={language} />)}</div></div>
-          <div className="details-fact"><span>Traços</span><TraitList traits={character.details.traits} /></div>
+          <div className="details-fact"><span>Traços</span><TraitList traits={details.traits} /></div>
           <div className="details-fact"><span>Tamanho</span><div className="details-fact-chips"><TraitChip trait={pf2eTraits.medium} index={0} /></div></div>
         </div>
       </section>
@@ -674,17 +747,20 @@ function conditionSavePenalty(conditionState, attribute) {
 }
 
 function FloatingSheetMenu({ onSelect, onReset, onBackToRoster }) {
+  const character = useCharacter();
   const [activeItem, setActiveItem] = useState('sumario');
   const [isCollapsed, setIsCollapsed] = useState(false);
-  const items = [
+  const allItems = [
     { key: 'sumario', label: 'Sum\u00e1rio', icon: <><path d="M9 6h11M9 12h11M9 18h11" /><path d="M4 6h.01M4 12h.01M4 18h.01" /></> },
     { key: 'acoes', label: 'A\u00e7\u00f5es', icon: <><path d="m14.5 17.5 3 3L22 16l-3-3" /><path d="m8.5 15.5 7-7" /><path d="m11 7 6-6 2 2-6 6" /><path d="m5 17 2 2 6-6" /><path d="m4 8 4 4M5 5l4 4" /></> },
+    ...(character.spells ? [{ key: 'feiticos', label: 'Feitiços', icon: <><path d="m12 3 1.7 5.3L19 10l-5.3 1.7L12 17l-1.7-5.3L5 10l5.3-1.7L12 3Z" /><path d="m19 15 .8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15Z" /></> }] : []),
     { key: 'inventario', label: 'Invent\u00e1rio', icon: <><path d="m4 7 8-4 8 4v10l-8 4-8-4z" /><path d="m4 7 8 4 8-4M12 11v10M8 5l8 4" /></> },
     { key: 'talentos', label: 'Talentos', icon: <><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z" /><path d="m19 15 1.1 2.9L23 19l-2.9 1.1L19 23l-1.1-2.9L15 19l2.9-1.1L19 15Z" /></> },
     { key: 'detalhes', label: 'Detalhes', icon: <><path d="M5 4h13a2 2 0 0 1 2 2v14H7a3 3 0 0 1-3-3V6a2 2 0 0 1 2-2Z" /><path d="M4 17a3 3 0 0 1 3-3h13M8 8h8M8 11h6" /></> },
     { key: 'condicoes', label: 'Condi\u00e7\u00f5es', icon: <><path d="M12 3 20 6v5c0 5-3.5 8-8 10-4.5-2-8-5-8-10V6l8-3Z" /><path d="M12 8v8M8 12h8" /></> },
     { key: 'notas', label: 'Notas', icon: <><path d="M5 3h10l4 4v14H5z" /><path d="M15 3v5h5M8 12h8M8 16h6" /></> },
   ];
+  const items = allItems;
 
   return <nav id="sheet-navigation" className={`floating-sheet-menu${isCollapsed ? ' collapsed' : ''}`} aria-label="Menu da ficha">
     <button type="button" className="floating-menu-item roster-return-button" aria-label="Escolher personagem" title="Escolher personagem" onClick={onBackToRoster}>
@@ -723,24 +799,56 @@ function FloatingSheetMenu({ onSelect, onReset, onBackToRoster }) {
 
 const sheetStorageKey = id => `pf2e-character-sheet:${id}:v1`;
 
-function readSavedSheet(id) {
+function readSavedSheet(id, defaultInventory) {
   try {
     const saved = JSON.parse(window.localStorage.getItem(sheetStorageKey(id)) ?? 'null');
     if (!saved || typeof saved !== 'object') return {};
+    const hasSavedInventory = saved.inventory && Array.isArray(saved.inventory.worn) && Array.isArray(saved.inventory.stowed) && Array.isArray(saved.inventory.wealth) && (id !== 'sajan' || saved.inventory.worn.length + saved.inventory.stowed.length > 0);
+    const oldSajanStartingWealth = id === 'sajan' && saved.inventory?.wealth?.some(coin => coin.key === 'copper' && coin.amount === 2)
+      && saved.inventory.wealth.some(coin => coin.key === 'silver' && coin.amount === 0)
+      && saved.inventory.wealth.some(coin => coin.key === 'gold' && coin.amount === 0)
+      && saved.inventory.wealth.some(coin => coin.key === 'platinum' && coin.amount === 0);
+    const defaultItems = new Map([...defaultInventory.worn, ...defaultInventory.stowed].map(item => [item.key, item]));
+    // Replace the original Sajan pregen loadout only when the saved inventory still
+    // matches the untouched old defaults. This preserves player rearrangements.
+    const oldSajanStartingLayout = id === 'sajan' && hasSavedInventory && (() => {
+      const signature = items => items.map(item => `${item.key}:${item.quantity ?? 1}`).sort().join('|');
+      const oldWorn = ['backpack', 'explorer-clothing', 'temple-sword', 'darts'];
+      const oldStowed = ['bedroll', 'belt-pouch-1', 'chalk', 'flint-steel', 'grappling-hook', 'bottled-lightning', 'minor-elixir', 'rations', 'rope', 'soap', 'torch', 'waterskin'];
+      const oldStowedQuantities = { 'belt-pouch-1': 2, chalk: 10, 'bottled-lightning': 2, 'minor-elixir': 3, rations: 2, rope: 50, torch: 5 };
+      const oldItems = keys => keys.map(key => ({ key, quantity: oldStowedQuantities[key] ?? (key === 'darts' ? 8 : undefined) }));
+      return signature(saved.inventory.worn) === signature(oldItems(oldWorn))
+        && signature(saved.inventory.stowed) === signature(oldItems(oldStowed));
+    })();
+    const refreshItemDescription = item => {
+      const current = defaultItems.get(item.key);
+      return current ? { ...item, name: current.name, description: current.description, descriptionSource: current.descriptionSource, traits: current.traits ?? item.traits } : item;
+    };
+    const inventory = hasSavedInventory ? oldSajanStartingLayout ? {
+      ...defaultInventory,
+      wealth: oldSajanStartingWealth ? defaultInventory.wealth : saved.inventory.wealth,
+    } : {
+      ...saved.inventory,
+      wealth: oldSajanStartingWealth ? defaultInventory.wealth : saved.inventory.wealth,
+      worn: saved.inventory.worn.map(refreshItemDescription),
+      stowed: saved.inventory.stowed.map(refreshItemDescription),
+    } : undefined;
     const restoredPages = Array.isArray(saved.notePages)
       ? saved.notePages.filter(page => page && typeof page.id === 'string').map(page => ({ id: page.id, title: typeof page.title === 'string' ? page.title : 'Sem título', content: sanitizeNotesHtml(page.content) }))
       : [];
     const notePages = restoredPages.length ? restoredPages : defaultNotePages;
     return {
-      ...(saved.inventory && Array.isArray(saved.inventory.worn) && Array.isArray(saved.inventory.stowed) && Array.isArray(saved.inventory.wealth) ? { inventory: saved.inventory } : {}),
-      ...(saved.equippedItems && typeof saved.equippedItems === 'object' ? { equippedItems: saved.equippedItems } : {}),
+      ...(inventory ? { inventory } : {}),
+      ...(saved.equippedItems && typeof saved.equippedItems === 'object' && (id !== 'sajan' || Object.keys(saved.equippedItems).length > 0) ? { equippedItems: saved.equippedItems } : {}),
       ...(saved.activeConditions && typeof saved.activeConditions === 'object' ? { activeConditions: saved.activeConditions } : {}),
       ...(Number.isFinite(saved.currentHp) ? { currentHp: saved.currentHp } : {}),
       ...(typeof saved.stableAtZero === 'boolean' ? { stableAtZero: saved.stableAtZero } : {}),
       ...(Number.isFinite(saved.temporaryHp) ? { temporaryHp: saved.temporaryHp } : {}),
+      ...(Number.isFinite(saved.focusPoints) ? { focusPoints: saved.focusPoints } : {}),
       ...(Array.isArray(saved.heroPoints) && saved.heroPoints.length === 3 ? { heroPoints: saved.heroPoints.map(Boolean) } : {}),
       ...(typeof saved.isRaging === 'boolean' ? { isRaging: saved.isRaging } : {}),
       ...(typeof saved.isTwoHanded === 'boolean' ? { isTwoHanded: saved.isTwoHanded } : {}),
+      ...(typeof saved.tigerStanceActive === 'boolean' ? { tigerStanceActive: saved.tigerStanceActive } : {}),
       notePages,
       activeNotePageId: notePages.some(page => page.id === saved.activeNotePageId) ? saved.activeNotePageId : notePages[0].id,
     };
@@ -756,9 +864,10 @@ function CharacterSheetContent({ onBackToRoster }) {
   const sheetRef = useRef(null);
   const [fullscreenPrompt, setFullscreenPrompt] = useState(false);
   const [fullscreenMessage, setFullscreenMessage] = useState('');
-  const skillSplit = Math.ceil(character.skills.length / 2);
-  const skillColumns = [character.skills.slice(0, skillSplit), character.skills.slice(skillSplit)];
-  const [savedInitial] = useState(() => readSavedSheet(character.id));
+  const sortedSkills = [...character.skills].sort((a, b) => a.name.localeCompare(b.name, 'pt-PT'));
+  const skillSplit = Math.ceil(sortedSkills.length / 2);
+  const skillColumns = [sortedSkills.slice(0, skillSplit), sortedSkills.slice(skillSplit)];
+  const [savedInitial] = useState(() => readSavedSheet(character.id, character.inventory));
   const [inventory, setInventory] = useState(() => savedInitial.inventory ?? character.inventory);
   const [equippedItems, setEquippedItems] = useState(() => savedInitial.equippedItems ?? Object.fromEntries([...character.inventory.worn, ...character.inventory.stowed].filter(item => item.equippable).map(item => [item.key, Boolean(item.equipped)])));
   const [activeConditions, setActiveConditions] = useState(() => savedInitial.activeConditions ?? {});
@@ -766,6 +875,8 @@ function CharacterSheetContent({ onBackToRoster }) {
   const [stableAtZero, setStableAtZero] = useState(() => savedInitial.stableAtZero ?? false);
   const [editingHp, setEditingHp] = useState(false);
   const [temporaryHp, setTemporaryHp] = useState(() => Math.max(0, savedInitial.temporaryHp ?? 0));
+  const maxFocusPoints = character.spells?.focusPool?.max ?? 0;
+  const [focusPoints, setFocusPoints] = useState(() => Math.max(0, Math.min(maxFocusPoints, savedInitial.focusPoints ?? maxFocusPoints)));
   const [editingTemporaryHp, setEditingTemporaryHp] = useState(false);
   const [heroPoints, setHeroPoints] = useState(() => savedInitial.heroPoints ?? [true, false, false]);
   const [sheetView, setSheetView] = useState('sumario');
@@ -773,6 +884,7 @@ function CharacterSheetContent({ onBackToRoster }) {
   const [activeNotePageId, setActiveNotePageId] = useState(() => savedInitial.activeNotePageId ?? savedInitial.notePages?.[0]?.id ?? defaultNotePages[0].id);
   const [isRaging, setIsRaging] = useState(() => savedInitial.isRaging ?? false);
   const [isTwoHanded, setIsTwoHanded] = useState(() => savedInitial.isTwoHanded ?? false);
+  const [tigerStanceActive, setTigerStanceActive] = useState(() => savedInitial.tigerStanceActive ?? false);
   const [rageArtworkLoaded, setRageArtworkLoaded] = useState(false);
   const activePalette = isRaging ? ragePalette : palette;
   useLayoutEffect(() => {
@@ -820,7 +932,7 @@ function CharacterSheetContent({ onBackToRoster }) {
   const calculatedAc = 10 + armorDexterity + proficiencyLevel + proficiencyBonus + (equippedArmor?.armorBonus ?? 0);
   const effectiveAc = calculatedAc - conditionAcStatusPenalty(conditionLevels) - conditionAcCircumstancePenalty(conditionLevels);
   const effectivePerception = character.stats.perception.value - conditionPerceptionPenalty(conditionLevels);
-  const effectiveClassDc = character.stats.classDc.value - conditionCheckPenalty(conditionLevels, 'str');
+  const effectiveClassDc = character.stats.classDc.value - conditionCheckPenalty(conditionLevels, character.stats.classDc.ability ?? 'str');
   const effectiveSpeed = ['immobilized', 'grabbed', 'restrained'].some(id => conditionValue(conditionLevels, id) > 0) ? 0 : Math.max(1.5, character.stats.speed.value - (conditionValue(conditionLevels, 'encumbered') > 0 ? 3 : 0));
   const temporaryHpRatio = Math.min(temporaryHp / maxHp, 1);
   const heartGlow = temporaryHp > 0 ? 0.12 + temporaryHpRatio * 0.48 : 0;
@@ -878,11 +990,11 @@ function CharacterSheetContent({ onBackToRoster }) {
 
   useEffect(() => {
     try {
-      window.localStorage.setItem(sheetStorageKey(character.id), JSON.stringify({ inventory, equippedItems, activeConditions, currentHp, stableAtZero, temporaryHp, heroPoints, isRaging, isTwoHanded, notePages, activeNotePageId }));
+      window.localStorage.setItem(sheetStorageKey(character.id), JSON.stringify({ inventory, equippedItems, activeConditions, currentHp, stableAtZero, temporaryHp, focusPoints, heroPoints, isRaging, isTwoHanded, tigerStanceActive, notePages, activeNotePageId }));
     } catch (error) {
       console.warn('Não foi possível guardar o estado da ficha neste navegador.', error);
     }
-  }, [inventory, equippedItems, activeConditions, currentHp, stableAtZero, temporaryHp, heroPoints, isRaging, isTwoHanded, notePages, activeNotePageId]);
+  }, [inventory, equippedItems, activeConditions, currentHp, stableAtZero, temporaryHp, focusPoints, heroPoints, isRaging, isTwoHanded, tigerStanceActive, notePages, activeNotePageId]);
 
   useEffect(() => {
     setCurrentHp(current => Math.min(current, maxHp));
@@ -999,6 +1111,17 @@ function CharacterSheetContent({ onBackToRoster }) {
     setIsRaging(!isRaging);
   }
 
+  function castFocusSpell(spell) {
+    const cost = spell.focusCost ?? 1;
+    if (focusPoints < cost) return false;
+    setFocusPoints(points => Math.max(0, points - cost));
+    return true;
+  }
+
+  function refocus() {
+    setFocusPoints(points => Math.min(maxFocusPoints, points + 1));
+  }
+
   function createNotePage() {
     const id = typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `note-${Date.now()}-${Math.random().toString(36).slice(2)}`;
     const page = { id, title: `Nova página ${notePages.length + 1}`, content: '' };
@@ -1043,9 +1166,11 @@ function CharacterSheetContent({ onBackToRoster }) {
     setCurrentHp(character.stats.hp.max);
     setStableAtZero(false);
     setTemporaryHp(0);
+    setFocusPoints(maxFocusPoints);
     setHeroPoints([true, false, false]);
     setIsRaging(false);
     setIsTwoHanded(false);
+    setTigerStanceActive(false);
     setNotePages(defaultNotePages);
     setActiveNotePageId(defaultNotePages[0].id);
     setEditingHp(false);
@@ -1055,13 +1180,13 @@ function CharacterSheetContent({ onBackToRoster }) {
   }
 
   return <>
-    <main ref={sheetRef} className="immersive-sheet" style={activePalette}>
+    <main ref={sheetRef} className={`immersive-sheet name-font-${character.nameFont ?? 'aaksaraan'}`} style={activePalette}>
       <div className="page-grain" aria-hidden="true" />
       <div className="page-vignette" aria-hidden="true" />
       <div className="frame-border" aria-hidden="true"><FrameCorners /></div>
 
       <header className="identity-header">
-        <div className="identity-name"><h1>{character.name}</h1></div>
+        <div className="identity-name"><h1><span>{character.name}</span>{character.surname && <span className="identity-surname">{character.surname}</span>}</h1></div>
         <div className="hero-points" role="group" aria-label="Pontos de herói">
           {heroPoints.map((checked, index) => <label className="hero-point-toggle" key={index}>
             <input type="checkbox" checked={checked} onChange={event => setHeroPoints(points => points.map((point, pointIndex) => pointIndex === index ? event.target.checked : point))} aria-label={`Ponto de herói ${index + 1}`} />
@@ -1069,10 +1194,10 @@ function CharacterSheetContent({ onBackToRoster }) {
           </label>)}
         </div>
         <div className="identity-meta">
-          <span className="class-inline swap-label" tabIndex={0} aria-label={`${character.classLabel}; subclasse ${character.subclassLabel}`}>
+          {character.subclassLabel ? <span className="class-inline swap-label" tabIndex={0} aria-label={`${character.classLabel}; subclasse ${character.subclassLabel}`}>
             <span>{character.classLabel}</span>
             <span aria-hidden="true">{character.subclassLabel}</span>
-          </span>
+          </span> : <span className="class-inline">{character.classLabel}</span>}
           <span className="field-separator" aria-hidden="true">✦</span>
           <span className="ancestry-inline swap-label" tabIndex={0} aria-label={`${character.ancestryLabel}; herança ${character.heritageLabel}`}>
             <span>{character.ancestryLabel}</span>
@@ -1088,7 +1213,7 @@ function CharacterSheetContent({ onBackToRoster }) {
         </div>
       </header>
 
-      {sheetView === 'acoes' ? <ActionsView isRaging={isRaging} toggleRage={toggleRage} isTwoHanded={isTwoHanded} setIsTwoHanded={setIsTwoHanded} inventory={inventory} equippedItems={equippedItems} attackPenalties={statPenalties} attackCircumstancePenalty={conditionAttackCircumstancePenalty(conditionLevels)} strengthDamagePenalty={conditionValue(conditionLevels, 'enfeebled')} /> : sheetView === 'talentos' ? <TalentsView /> : sheetView === 'inventario' ? <InventoryView inventory={inventory} equippedItems={equippedItems} onMoveItem={moveInventoryItem} onToggleEquipped={toggleEquippedItem} /> : sheetView === 'condicoes' ? <ConditionsView activeConditions={activeConditions} automaticConditions={automaticConditions} currentHp={currentHp} deathThreshold={deathThreshold} onSetCondition={setCondition} /> : sheetView === 'detalhes' ? <DetailsView /> : sheetView === 'notas' ? <NotesView pages={notePages} activePageId={activeNotePageId} onSelectPage={setActiveNotePageId} onCreatePage={createNotePage} onRenamePage={renameNotePage} onEditPage={editNotePage} onReorderPages={reorderNotePages} onDeletePage={deleteNotePage} /> : <>
+      {sheetView === 'acoes' ? <ActionsView isRaging={isRaging} toggleRage={toggleRage} isTwoHanded={isTwoHanded} setIsTwoHanded={setIsTwoHanded} tigerStanceActive={tigerStanceActive} setTigerStanceActive={setTigerStanceActive} inventory={inventory} equippedItems={equippedItems} attackPenalties={statPenalties} attackCircumstancePenalty={conditionAttackCircumstancePenalty(conditionLevels)} strengthDamagePenalty={conditionValue(conditionLevels, 'enfeebled')} /> : sheetView === 'talentos' ? <TalentsView /> : sheetView === 'feiticos' ? <SpellsView focusPoints={focusPoints} onCastSpell={castFocusSpell} onRefocus={refocus} /> : sheetView === 'inventario' ? <InventoryView inventory={inventory} equippedItems={equippedItems} onMoveItem={moveInventoryItem} onToggleEquipped={toggleEquippedItem} /> : sheetView === 'condicoes' ? <ConditionsView activeConditions={activeConditions} automaticConditions={automaticConditions} currentHp={currentHp} deathThreshold={deathThreshold} onSetCondition={setCondition} /> : sheetView === 'detalhes' ? <DetailsView /> : sheetView === 'notas' ? <NotesView pages={notePages} activePageId={activeNotePageId} onSelectPage={setActiveNotePageId} onCreatePage={createNotePage} onRenamePage={renameNotePage} onEditPage={editNotePage} onReorderPages={reorderNotePages} onDeletePage={deleteNotePage} /> : <>
       <h2 className="vitals-heading section-title tab-view-enter">Defesas</h2>
       <div className="vitals-cluster tab-view-enter">
         <section className="defenses-display" aria-label="Resistências e imunidades">
@@ -1155,12 +1280,12 @@ function CharacterSheetContent({ onBackToRoster }) {
             <div className="saving-throw-row">
               <span className="saving-throw-name">Percepção</span>
               <strong>{effectivePerception >= 0 ? '+' : ''}{effectivePerception}</strong>
-              <span className="save-proficiency expert"><span className="save-rank-pips">{proficiencyTierLabels.map(label => <i className="tier-dot" key={label} data-tier={label} title={label} tabIndex={0} role="img" aria-label={label} />)}</span></span>
+              <span className={`save-proficiency ${character.stats.perception.proficiency}`}><span className="save-rank-pips">{proficiencyTierLabels.map(label => <i className="tier-dot" key={label} data-tier={label} title={label} tabIndex={0} role="img" aria-label={label} />)}</span></span>
             </div>
             <div className="saving-throw-row">
               <span className="saving-throw-name">CD de classe</span>
               <strong>{effectiveClassDc}</strong>
-              <span className="save-proficiency trained"><span className="save-rank-pips">{proficiencyTierLabels.map(label => <i className="tier-dot" key={label} data-tier={label} title={label} tabIndex={0} role="img" aria-label={label} />)}</span></span>
+              <span className={`save-proficiency ${character.stats.classDc.proficiency}`}><span className="save-rank-pips">{proficiencyTierLabels.map(label => <i className="tier-dot" key={label} data-tier={label} title={label} tabIndex={0} role="img" aria-label={label} />)}</span></span>
             </div>
             <div className="saving-throw-row">
               <span className="saving-throw-name">Velocidade</span>
@@ -1173,7 +1298,7 @@ function CharacterSheetContent({ onBackToRoster }) {
       <section className="attributes-display tab-view-enter" aria-label="Atributos">
         <h2 className="section-title">Atributos</h2>
         <div className="attributes-list">
-          {character.attributes.map(attribute => <div className="attribute-item" key={attribute.key}>
+          {character.attributes.map(attribute => <div className={`attribute-item${attribute.key === character.keyAttribute ? ' key-attribute' : ''}`} key={attribute.key}>
             <span>{attribute.label}</span>
             <strong>{attribute.mod >= 0 ? `+${attribute.mod}` : attribute.mod}</strong>
           </div>)}
@@ -1256,18 +1381,20 @@ function CharacterSelectScreen({ onSelect }) {
       <p>Escolhe uma ficha para continuar a aventura.</p>
     </header>
     <div className="character-roster">
-      {Object.values(characters).map(character => <button type="button" className="character-roster-card" key={character.id} onClick={() => onSelect(character.id)}>
-        <div className="roster-card-art">
-          {character.artwork ? <img src={character.artwork} alt="" /> : <span aria-hidden="true">{character.name.slice(0, 1)}</span>}
-          <div className="roster-card-shade" />
-          <span className="roster-card-level">Nível {character.level}</span>
-        </div>
-        <div className="roster-card-info">
-          <h2>{character.name}</h2>
-          <p>{[character.ancestryLabel, character.classLabel, character.backgroundLabel].filter(Boolean).join(' · ')}</p>
-          <span className="roster-card-open">Abrir ficha <b aria-hidden="true">↗</b></span>
-        </div>
-      </button>)}
+      {Object.values(characters).map(character => {
+        const rosterPalette = characterPalettes[character.palette] ?? characterPalettes.amiri;
+        return <button type="button" className="character-roster-card" data-character={character.id} data-name-font={character.nameFont ?? 'aaksaraan'} key={character.id} onClick={() => onSelect(character.id)} style={{ '--surface-base': rosterPalette['--surface-base'], '--surface-mid': rosterPalette['--surface-mid'], '--surface-glow': rosterPalette['--surface-glow'] }}>
+          <div className="roster-card-art">
+            {character.artwork ? <img src={character.artwork} alt="" /> : <span aria-hidden="true">{character.name.slice(0, 1)}</span>}
+            <div className="roster-card-shade" />
+            <span className="roster-card-level">Nível {character.level}</span>
+          </div>
+          <div className="roster-card-info">
+            <h2>{character.name}</h2>
+            <p>{[character.ancestryLabel, character.classLabel, character.backgroundLabel].filter(Boolean).join(' · ')}</p>
+          </div>
+        </button>;
+      })}
     </div>
     <p className="roster-management-note">As fichas disponíveis são geridas pelo projeto.</p>
   </main>;
