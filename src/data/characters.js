@@ -2,6 +2,7 @@ import amiriArtwork from '../../Amiri_CharacterRender.png';
 import amiriRageArtwork from '../../AmiriRage_CharacterRender.png';
 
 export const characters = {
+  // Add each code-managed character here under a stable id; the roster is generated from this registry.
   amiri: {
     id: 'amiri',
     name: 'Amiri',

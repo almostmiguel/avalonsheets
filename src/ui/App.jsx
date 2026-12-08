@@ -6,9 +6,8 @@ import { actionCategories } from '../data/actions.js';
 import { pf2eTraits } from '../data/traits.js';
 import { conditions } from '../data/conditions.js';
 
-const character = characters.amiri;
-const palette = characterPalettes[character.palette];
-const ragePalette = characterPalettes[`${character.palette}Rage`];
+const CharacterContext = React.createContext(null);
+const useCharacter = () => React.useContext(CharacterContext);
 const proficiencyTierLabels = ['Treinado', 'Especialista', 'Mestre', 'Lendário'];
 const languageTraits = {
   Comum: { label: 'Comum', description: 'Também chamado Taldano, é amplamente usado como língua comum na região do Mar Interior.' },
@@ -144,6 +143,7 @@ function TalentCard({ talent }) {
 }
 
 function TalentsView() {
+  const character = useCharacter();
   const sections = [
     { key: 'class', title: 'Talentos de classe', talents: character.talents.class },
     { key: 'ancestry', title: 'Talentos de ancestralidade', talents: character.talents.ancestry },
@@ -151,7 +151,7 @@ function TalentsView() {
     { key: 'skill', title: 'Talentos de perícia', talents: character.talents.skill },
   ];
 
-  return <section className="talents-view tab-view-enter" aria-label="Talentos de Amiri">
+  return <section className="talents-view tab-view-enter" aria-label={`Talentos de ${character.name}`}>
     <h2 className="section-title">Talentos</h2>
     <div className="talents-grid">
       {sections.map(section => <section className="talent-category" key={section.key} aria-label={section.title}>
@@ -231,6 +231,7 @@ function WeaponAttackCard({ name, children }) {
 }
 
 function ActionsView({ isRaging, toggleRage, isTwoHanded, setIsTwoHanded, inventory, equippedItems, attackPenalties, attackCircumstancePenalty, strengthDamagePenalty }) {
+  const character = useCharacter();
   const swordDamageBonus = 4 - strengthDamagePenalty + (isRaging ? 6 : 0);
   const thrownDamageBonus = 4 - strengthDamagePenalty;
   const fistDamageBonus = 4 - strengthDamagePenalty + (isRaging ? 1 : 0);
@@ -243,7 +244,7 @@ function ActionsView({ isRaging, toggleRage, isTwoHanded, setIsTwoHanded, invent
   const rageTalent = character.talents.classAbilities.find(talent => talent.key === 'rage');
   const quickTemperedTalent = character.talents.classAbilities.find(talent => talent.key === 'quick-tempered');
   const suddenChargeTalent = character.talents.class.find(talent => talent.key === 'sudden-charge');
-  return <section className="actions-view tab-view-enter" aria-label="Ações de Amiri">
+  return <section className="actions-view tab-view-enter" aria-label={`Ações de ${character.name}`}>
     <h2 className="section-title">Ações</h2>
     <div className="actions-scroll">
       <section className="action-feature-group" aria-label="Ataques com arma">
@@ -348,6 +349,7 @@ function BackpackItem({ backpack, contents, contentsBulk, onDrop }) {
 }
 
 function InventoryView({ inventory, equippedItems, onMoveItem, onToggleEquipped }) {
+  const character = useCharacter();
   const backpack = inventory.worn.find(item => item.key === 'backpack');
   const stowedItems = inventory.stowed;
   const packedUnits = sumBulkUnits(stowedItems);
@@ -364,7 +366,7 @@ function InventoryView({ inventory, equippedItems, onMoveItem, onToggleEquipped 
     if (key) onMoveItem(key, target);
   };
 
-  return <section className="inventory-view tab-view-enter" aria-label="Inventário de Amiri">
+  return <section className="inventory-view tab-view-enter" aria-label={`Inventário de ${character.name}`}>
     <h2 className="section-title">Inventário</h2>
     <div className="inventory-overview">
       <div className="inventory-bulk">
@@ -404,6 +406,7 @@ const conditionCategoryById = {
 };
 
 function ConditionsView({ activeConditions, automaticConditions, currentHp, deathThreshold, onSetCondition }) {
+  const character = useCharacter();
   const [isPickerOpen, setIsPickerOpen] = useState(false);
   const [query, setQuery] = useState('');
   const pickerRef = useRef(null);
@@ -479,7 +482,7 @@ function ConditionsView({ activeConditions, automaticConditions, currentHp, deat
             <h3>{condition.name}{condition.scalable && <strong>{value}</strong>}</h3>
             {automaticValue > 0 && <span className="condition-source">{condition.id === 'clumsy' ? 'Equipado' : condition.id === 'dying' ? 'PV 0' : ['blinded', 'prone'].includes(condition.id) ? 'Inconsciente' : condition.id === 'offGuard' ? (automaticConditions.unconscious > 0 || activeConditions.unconscious > 0 ? 'Inconsciente' : 'Outra condição') : condition.id === 'immobilized' ? 'Agarrado / Restringido' : condition.id === 'dead' ? 'Limite de Morrendo' : 'Automática'}</span>}
           </div>
-          <p>{condition.id === 'doomed' ? `Reduz para ${deathThreshold} o valor de Morrendo em que Amiri morre.` : condition.id === 'dying' ? `${condition.description} Limite para morrer: ${deathThreshold}.` : condition.description}</p>
+          <p>{condition.id === 'doomed' ? `Reduz para ${deathThreshold} o valor de Morrendo em que ${character.name} morre.` : condition.id === 'dying' ? `${condition.description} Limite para morrer: ${deathThreshold}.` : condition.description}</p>
           <div className="condition-card-controls">
             {condition.scalable && <div className="condition-stepper" aria-label={`Nível de ${condition.name}`}>
               <button type="button" className="condition-step-button" onClick={() => onSetCondition(condition.id, Math.max(condition.id === 'dying' && currentHp === 0 ? 1 : 0, manualValue - 1))} aria-label={`Diminuir ${condition.name}`} disabled={manualValue <= (condition.id === 'dying' && currentHp === 0 ? 1 : 0)}>&#8722;</button>
@@ -497,6 +500,7 @@ function ConditionsView({ activeConditions, automaticConditions, currentHp, deat
 }
 
 function DetailsView() {
+  const character = useCharacter();
   const personalDetails = [
     ['Idade', character.details.age], ['Altura', character.details.height], ['Peso', character.details.weight],
     ['Género', character.details.gender], ['Pronomes', character.details.pronouns],
@@ -669,7 +673,7 @@ function conditionSavePenalty(conditionState, attribute) {
   );
 }
 
-function FloatingSheetMenu({ onSelect, onReset }) {
+function FloatingSheetMenu({ onSelect, onReset, onBackToRoster }) {
   const [activeItem, setActiveItem] = useState('sumario');
   const [isCollapsed, setIsCollapsed] = useState(false);
   const items = [
@@ -683,6 +687,10 @@ function FloatingSheetMenu({ onSelect, onReset }) {
   ];
 
   return <nav id="sheet-navigation" className={`floating-sheet-menu${isCollapsed ? ' collapsed' : ''}`} aria-label="Menu da ficha">
+    <button type="button" className="floating-menu-item roster-return-button" aria-label="Escolher personagem" title="Escolher personagem" onClick={onBackToRoster}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5" /><path d="M5.5 9.5V21h13V9.5M9 21v-7h6v7" /></svg>
+    </button>
+    <span className="floating-menu-divider roster-menu-divider" aria-hidden="true" />
     {items.map(item => <React.Fragment key={item.key}>
       {item.key === 'condicoes' && <span className="floating-menu-divider condition-menu-divider" aria-hidden="true" />}
       <button type="button" className={`floating-menu-item${activeItem === item.key ? ' active' : ''}${isCollapsed && !['sumario', 'condicoes'].includes(item.key) ? ' hidden' : ''}`} aria-label={item.label} title={item.label} aria-hidden={isCollapsed && !['sumario', 'condicoes'].includes(item.key)} aria-pressed={activeItem === item.key} aria-expanded={item.key === 'sumario' ? !isCollapsed : undefined} aria-controls={item.key === 'sumario' ? 'sheet-navigation' : undefined} tabIndex={isCollapsed && !['sumario', 'condicoes'].includes(item.key) ? -1 : 0} onClick={() => {
@@ -741,7 +749,10 @@ function readSavedSheet(id) {
   }
 }
 
-export default function App() {
+function CharacterSheetContent({ onBackToRoster }) {
+  const character = useCharacter();
+  const palette = characterPalettes[character.palette] ?? characterPalettes.amiri;
+  const ragePalette = characterPalettes[`${character.palette}Rage`] ?? palette;
   const sheetRef = useRef(null);
   const [fullscreenPrompt, setFullscreenPrompt] = useState(false);
   const [fullscreenMessage, setFullscreenMessage] = useState('');
@@ -1025,7 +1036,7 @@ export default function App() {
   }
 
   function resetSheet() {
-    if (!window.confirm('Repor a ficha da Amiri aos valores predefinidos? As alterações guardadas neste navegador serão apagadas.')) return false;
+    if (!window.confirm(`Repor a ficha de ${character.name} aos valores predefinidos? As alterações guardadas neste navegador serão apagadas.`)) return false;
     setInventory(character.inventory);
     setEquippedItems(Object.fromEntries([...character.inventory.worn, ...character.inventory.stowed].filter(item => item.equippable).map(item => [item.key, Boolean(item.equipped)])));
     setActiveConditions({});
@@ -1210,13 +1221,13 @@ export default function App() {
       </section>
       </>}
 
-      <section className="portrait-stage" aria-label="Retrato de Amiri">
-        <img className={`character-art character-art-normal${showRageArtwork ? '' : ' active'}`} src={character.artwork} alt={showRageArtwork ? '' : 'Amiri, bárbara humana com uma espada bastarda enorme'} aria-hidden={showRageArtwork} />
-        <img className={`character-art character-art-rage${showRageArtwork ? ' active' : ''}`} src={character.rageArtwork} onLoad={() => setRageArtworkLoaded(true)} alt={showRageArtwork ? 'Amiri em Fúria' : ''} aria-hidden={!showRageArtwork} />
-        <div className="portrait-shadow" aria-hidden="true" />
+      <section className="portrait-stage" aria-label={`Retrato de ${character.name}`}>
+        {character.artwork && <img className={`character-art character-art-normal${showRageArtwork ? '' : ' active'}`} src={character.artwork} alt={showRageArtwork ? '' : character.name} aria-hidden={showRageArtwork} />}
+        {character.rageArtwork && <img className={`character-art character-art-rage${showRageArtwork ? ' active' : ''}`} src={character.rageArtwork} onLoad={() => setRageArtworkLoaded(true)} alt={showRageArtwork ? `${character.name} em Fúria` : ''} aria-hidden={!showRageArtwork} />}
+        {character.artwork && <div className="portrait-shadow" aria-hidden="true" />}
       </section>
 
-      <FloatingSheetMenu onSelect={setSheetView} onReset={resetSheet} />
+      <FloatingSheetMenu onSelect={setSheetView} onReset={resetSheet} onBackToRoster={onBackToRoster} />
     </main>
 
     <aside className="rotate-message" role="status">
@@ -1228,4 +1239,50 @@ export default function App() {
       {!fullscreenMessage.startsWith('Este navegador não permite') && <button type="button" onClick={enterFullscreen}>Entrar em ecrã inteiro</button>}
     </aside>}
   </>;
+}
+
+function CharacterSheet({ character, onBackToRoster }) {
+  return <CharacterContext.Provider value={character}>
+    <CharacterSheetContent onBackToRoster={onBackToRoster} />
+  </CharacterContext.Provider>;
+}
+
+function CharacterSelectScreen({ onSelect }) {
+  return <main className="character-select-screen">
+    <div className="roster-frame" aria-hidden="true" />
+    <header className="roster-heading">
+      <span className="roster-eyebrow">Crónicas de Golarion</span>
+      <h1>Personagens</h1>
+      <p>Escolhe uma ficha para continuar a aventura.</p>
+    </header>
+    <div className="character-roster">
+      {Object.values(characters).map(character => <button type="button" className="character-roster-card" key={character.id} onClick={() => onSelect(character.id)}>
+        <div className="roster-card-art">
+          {character.artwork ? <img src={character.artwork} alt="" /> : <span aria-hidden="true">{character.name.slice(0, 1)}</span>}
+          <div className="roster-card-shade" />
+          <span className="roster-card-level">Nível {character.level}</span>
+        </div>
+        <div className="roster-card-info">
+          <h2>{character.name}</h2>
+          <p>{[character.ancestryLabel, character.classLabel, character.backgroundLabel].filter(Boolean).join(' · ')}</p>
+          <span className="roster-card-open">Abrir ficha <b aria-hidden="true">↗</b></span>
+        </div>
+      </button>)}
+    </div>
+    <p className="roster-management-note">As fichas disponíveis são geridas pelo projeto.</p>
+  </main>;
+}
+
+export default function App() {
+  const [activeCharacterId, setActiveCharacterId] = useState(null);
+  const character = activeCharacterId ? characters[activeCharacterId] : null;
+  const palette = characterPalettes[character?.palette] ?? characterPalettes.amiri;
+
+  useEffect(() => {
+    if (character) return;
+    for (const [property, value] of Object.entries(palette)) document.documentElement.style.setProperty(property, value);
+  }, [character, palette]);
+
+  if (!character) return <CharacterSelectScreen onSelect={setActiveCharacterId} />;
+  return <CharacterSheet character={character} onBackToRoster={() => setActiveCharacterId(null)} />;
 }

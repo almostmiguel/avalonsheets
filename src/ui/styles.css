@@ -263,6 +263,8 @@ body { overflow: hidden; }
 .floating-menu-item.active svg { color: var(--accent); filter: drop-shadow(0 0 .2cqw var(--accent-soft)); animation: menu-icon-select 360ms cubic-bezier(.2, .8, .25, 1.2); }
 .floating-menu-item:focus-visible { outline: .08cqw solid var(--accent); outline-offset: .1cqw; }
 .floating-menu-divider { display: block; width: 1.35cqw; height: .052cqw; margin: .12cqh 0; background: var(--frame-soft); }
+.roster-return-button { color: var(--accent); }
+.roster-return-button:hover { color: var(--text); }
 .reset-sheet-button { color: var(--accent-soft); }
 .reset-sheet-button:hover { color: var(--accent); }
 @keyframes menu-icon-select { 0% { transform: scale(.72) rotate(-12deg); opacity: .55; } 65% { transform: scale(1.16) rotate(4deg); opacity: 1; } 100% { transform: scale(1) rotate(0); } }
@@ -558,6 +560,29 @@ html:fullscreen, html:fullscreen body, html:fullscreen #root { width: 100%; heig
 .notes-paper [style*="text-align: center"] { text-align: center; }
 .notes-paper [style*="text-align: right"] { text-align: right; }
 .notes-paper [style*="text-align: justify"] { text-align: justify; }
+
+.character-select-screen { position: fixed; inset: 0; display: flex; flex-direction: column; overflow: auto; padding: clamp(24px, 6vh, 68px) clamp(24px, 7vw, 112px); color: #efe7d9; background: radial-gradient(ellipse at 70% 40%, #2b1d15, #170f0b 50%, #090706 100%); font-family: 'Bespoke Sans', sans-serif; }
+.roster-frame { position: fixed; inset: 14px; border: 1px solid rgba(229, 219, 196, .36); box-shadow: inset 0 0 0 4px rgba(8, 6, 5, .82), inset 0 0 0 5px rgba(229, 219, 196, .1); pointer-events: none; }
+.roster-heading { position: relative; z-index: 1; width: min(100%, 1080px); margin: 0 auto clamp(28px, 5vh, 56px); }
+.roster-eyebrow { color: #d74335; font-size: 12px; font-weight: 800; letter-spacing: .22em; text-transform: uppercase; }
+.roster-heading h1 { margin: 10px 0 8px; color: #efe7d9; font: clamp(38px, 5.2vw, 72px)/.98 'Aaksaraan Nordvik', serif; text-transform: uppercase; text-shadow: 0 0 28px rgba(229, 219, 196, .12); }
+.roster-heading p { margin: 0; color: rgba(239, 231, 217, .68); font-size: clamp(15px, 1.25vw, 19px); }
+.character-roster { position: relative; z-index: 1; display: grid; width: min(100%, 1080px); grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: clamp(14px, 2vw, 24px); margin: 0 auto; }
+.character-roster-card { display: grid; min-width: 0; overflow: hidden; padding: 0; border: 1px solid rgba(229, 219, 196, .24); color: inherit; background: linear-gradient(145deg, rgba(239, 231, 217, .06), rgba(0, 0, 0, .38)); text-align: left; cursor: pointer; transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease; }
+.character-roster-card:hover, .character-roster-card:focus-visible { transform: translateY(-4px); border-color: rgba(215, 67, 53, .68); box-shadow: 0 14px 36px rgba(0, 0, 0, .44), 0 0 24px rgba(215, 67, 53, .12); outline: none; }
+.roster-card-art { position: relative; display: grid; height: clamp(220px, 36vh, 360px); overflow: hidden; place-items: center; background: radial-gradient(ellipse at 50% 30%, #34241a, #100c09 75%); }
+.roster-card-art img { width: 100%; height: 100%; object-fit: cover; object-position: center 18%; transition: transform 450ms ease; }
+.character-roster-card:hover .roster-card-art img { transform: scale(1.035); }
+.roster-card-art > span { color: rgba(239, 231, 217, .38); font: 9rem/1 'Aaksaraan Nordvik', serif; }
+.roster-card-shade { position: absolute; inset: 35% 0 0; background: linear-gradient(transparent, rgba(9, 7, 6, .9)); pointer-events: none; }
+.roster-card-level { position: absolute; right: 12px; bottom: 12px; padding: 5px 8px; border: 1px solid rgba(229, 219, 196, .28); color: #efe7d9; background: rgba(9, 7, 6, .62); font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+.roster-card-info { display: grid; gap: 7px; padding: 16px 18px 18px; }
+.roster-card-info h2 { margin: 0; color: #efe7d9; font: 26px/1 'Aaksaraan Nordvik', serif; text-transform: uppercase; }
+.roster-card-info p { min-height: 1.3em; margin: 0; color: rgba(239, 231, 217, .58); font-size: 12px; font-weight: 700; letter-spacing: .08em; }
+.roster-card-open { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; padding-top: 10px; border-top: 1px solid rgba(229, 219, 196, .15); color: #d74335; font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+.roster-card-open b { font-size: 16px; }
+.roster-management-note { position: relative; z-index: 1; width: min(100%, 1080px); margin: auto auto 0; padding-top: 36px; color: rgba(239, 231, 217, .42); font-size: 12px; letter-spacing: .04em; }
+.roster-return-button + .roster-menu-divider { margin-bottom: .28cqw; }
 
 @media (orientation: landscape) and (max-width: 1024px) and (pointer: coarse) {
   .immersive-sheet { --detail-text-size: clamp(12px, 1.2cqw, 13px); }
