@@ -700,7 +700,6 @@ function FloatingSheetMenu({ onSelect, onReset }) {
         }
       } else {
         setActiveItem(item.key);
-        setIsCollapsed(true);
         onSelect?.(item.key);
       }
     }}>
