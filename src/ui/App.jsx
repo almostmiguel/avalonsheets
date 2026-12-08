@@ -580,7 +580,7 @@ function FloatingSheetMenu({ onSelect, onReset }) {
   return <nav id="sheet-navigation" className={`floating-sheet-menu${isCollapsed ? ' collapsed' : ''}`} aria-label="Menu da ficha">
     {items.map(item => <React.Fragment key={item.key}>
       {item.key === 'condicoes' && <span className="floating-menu-divider condition-menu-divider" aria-hidden="true" />}
-      <button type="button" className={`floating-menu-item${activeItem === item.key ? ' active' : ''}${isCollapsed && item.key !== 'sumario' ? ' hidden' : ''}`} aria-label={item.label} title={item.label} aria-hidden={isCollapsed && item.key !== 'sumario'} aria-pressed={activeItem === item.key} aria-expanded={item.key === 'sumario' ? !isCollapsed : undefined} aria-controls={item.key === 'sumario' ? 'sheet-navigation' : undefined} tabIndex={isCollapsed && item.key !== 'sumario' ? -1 : 0} onClick={() => {
+      <button type="button" className={`floating-menu-item${activeItem === item.key ? ' active' : ''}${isCollapsed && !['sumario', 'condicoes'].includes(item.key) ? ' hidden' : ''}`} aria-label={item.label} title={item.label} aria-hidden={isCollapsed && !['sumario', 'condicoes'].includes(item.key)} aria-pressed={activeItem === item.key} aria-expanded={item.key === 'sumario' ? !isCollapsed : undefined} aria-controls={item.key === 'sumario' ? 'sheet-navigation' : undefined} tabIndex={isCollapsed && !['sumario', 'condicoes'].includes(item.key) ? -1 : 0} onClick={() => {
       if (item.key === 'sumario') {
         onSelect?.('sumario');
         if (isCollapsed) {

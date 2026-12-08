@@ -263,7 +263,6 @@ body { overflow: hidden; }
 .floating-menu-item.active svg { color: var(--accent); filter: drop-shadow(0 0 .2cqw var(--accent-soft)); animation: menu-icon-select 360ms cubic-bezier(.2, .8, .25, 1.2); }
 .floating-menu-item:focus-visible { outline: .08cqw solid var(--accent); outline-offset: .1cqw; }
 .floating-menu-divider { display: block; width: 1.35cqw; height: .052cqw; margin: .12cqh 0; background: var(--frame-soft); }
-.floating-sheet-menu.collapsed .condition-menu-divider { display: none; }
 .reset-sheet-button { color: var(--accent-soft); }
 .reset-sheet-button:hover { color: var(--accent); }
 @keyframes menu-icon-select { 0% { transform: scale(.72) rotate(-12deg); opacity: .55; } 65% { transform: scale(1.16) rotate(4deg); opacity: 1; } 100% { transform: scale(1) rotate(0); } }
