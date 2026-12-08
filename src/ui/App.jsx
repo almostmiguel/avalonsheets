@@ -389,6 +389,16 @@ function InventoryView({ inventory, equippedItems, onMoveItem, onToggleEquipped 
   </section>;
 }
 
+const conditionCategoryById = {
+  confused: 'Ações e comportamento', controlled: 'Ações e comportamento', fascinated: 'Ações e comportamento', fatigued: 'Ações e comportamento', fleeing: 'Ações e comportamento', paralyzed: 'Ações e comportamento', quickened: 'Ações e comportamento', slowed: 'Ações e comportamento', stunned: 'Ações e comportamento',
+  clumsy: 'Atributos e testes', drained: 'Atributos e testes', enfeebled: 'Atributos e testes', frightened: 'Atributos e testes', sickened: 'Atributos e testes', stupefied: 'Atributos e testes',
+  grabbed: 'Defesa', offGuard: 'Defesa', prone: 'Defesa', restrained: 'Defesa', unconscious: 'Defesa',
+  blinded: 'Detecção e sentidos', concealed: 'Detecção e sentidos', dazzled: 'Detecção e sentidos', deafened: 'Detecção e sentidos', hidden: 'Detecção e sentidos', invisible: 'Detecção e sentidos', observed: 'Detecção e sentidos', undetected: 'Detecção e sentidos', unnoticed: 'Detecção e sentidos',
+  persistent: 'Dano contínuo', doomed: 'Morte e recuperação', dying: 'Morte e recuperação', wounded: 'Morte e recuperação', dead: 'Morte e recuperação',
+  encumbered: 'Movimento', immobilized: 'Movimento',
+  friendly: 'Relações', helpful: 'Relações', hostile: 'Relações', indifferent: 'Relações', unfriendly: 'Relações',
+};
+
 function ConditionsView({ activeConditions, automaticConditions, deathThreshold, onSetCondition }) {
   const [isPickerOpen, setIsPickerOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -397,6 +407,12 @@ function ConditionsView({ activeConditions, automaticConditions, deathThreshold,
   const active = conditions.filter(condition => (activeConditions[condition.id] ?? 0) > 0 || (automaticConditions[condition.id] ?? 0) > 0);
   const normalize = value => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase();
   const matchingConditions = conditions.filter(condition => !condition.automaticOnly && normalize(condition.name).includes(normalize(query)));
+  const conditionGroups = [...new Set(matchingConditions.map(condition => conditionCategoryById[condition.id] ?? 'Outras'))]
+    .sort((left, right) => left.localeCompare(right, 'pt-PT'))
+    .map(category => ({
+      category,
+      items: matchingConditions.filter(condition => (conditionCategoryById[condition.id] ?? 'Outras') === category).sort((left, right) => left.name.localeCompare(right.name, 'pt-PT')),
+    }));
 
   useEffect(() => {
     if (!isPickerOpen) return undefined;
@@ -434,14 +450,17 @@ function ConditionsView({ activeConditions, automaticConditions, deathThreshold,
           <kbd>ESC</kbd>
         </label>
         <div className="condition-picker-options" role="listbox" aria-label="Condi&#231;&#245;es dispon&#237;veis">
-          {matchingConditions.length ? matchingConditions.map(condition => {
-            const value = Math.max(activeConditions[condition.id] ?? 0, automaticConditions[condition.id] ?? 0);
-            return <button type="button" role="option" aria-selected="false" className="condition-picker-option" key={condition.id} onClick={() => addCondition(condition)}>
-              <span>{condition.name}</span>
-              {value > 0 && <small>{condition.scalable ? `${value} ativa` : 'Ativa'}</small>}
-              <span className="condition-option-plus" aria-hidden="true">+</span>
-            </button>;
-          }) : <p className="condition-picker-empty">Nenhuma condi&#231;&#227;o encontrada.</p>}
+          {conditionGroups.length ? conditionGroups.map(group => <div className="condition-picker-group" role="group" aria-label={group.category} key={group.category}>
+            <h3 className="condition-picker-group-title">{group.category}</h3>
+            {group.items.map(condition => {
+              const value = Math.max(activeConditions[condition.id] ?? 0, automaticConditions[condition.id] ?? 0);
+              return <button type="button" role="option" aria-selected="false" className="condition-picker-option" key={condition.id} onClick={() => addCondition(condition)}>
+                <span>{condition.name}</span>
+                {value > 0 && <small>{condition.scalable ? `${value} ativa` : 'Ativa'}</small>}
+                <span className="condition-option-plus" aria-hidden="true">+</span>
+              </button>;
+            })}
+          </div>) : <p className="condition-picker-empty">Nenhuma condi&#231;&#227;o encontrada.</p>}
         </div>
       </div>}
     </div>
@@ -454,7 +473,7 @@ function ConditionsView({ activeConditions, automaticConditions, deathThreshold,
         return <article className="condition-card" key={condition.id}>
           <div className="condition-card-heading">
             <h3>{condition.name}{condition.scalable && <strong>{value}</strong>}</h3>
-            {automaticValue > 0 && <span className="condition-source">{condition.id === 'clumsy' ? 'Equipado' : condition.id === 'dying' ? 'PV 0' : condition.id === 'unconscious' ? 'PV 0 / Morrendo' : ['blinded', 'prone'].includes(condition.id) ? 'Inconsciente' : condition.id === 'dead' ? 'Limite de Morrendo' : 'Automática'}</span>}
+            {automaticValue > 0 && <span className="condition-source">{condition.id === 'clumsy' ? 'Equipado' : condition.id === 'dying' ? 'PV 0' : condition.id === 'unconscious' ? 'PV 0 / Morrendo' : ['blinded', 'prone'].includes(condition.id) ? 'Inconsciente' : condition.id === 'offGuard' ? (automaticConditions.unconscious > 0 ? 'Inconsciente' : 'Outra condição') : condition.id === 'immobilized' ? 'Agarrado / Restringido' : condition.id === 'dead' ? 'Limite de Morrendo' : 'Automática'}</span>}
           </div>
           <p>{condition.id === 'doomed' ? `Reduz para ${deathThreshold} o valor de Morrendo em que Amiri morre.` : condition.id === 'dying' ? `${condition.description} Limite para morrer: ${deathThreshold}.` : condition.description}</p>
           <div className="condition-card-controls">
@@ -640,6 +659,8 @@ export default function App() {
     unconscious: isUnconscious ? 1 : 0,
     blinded: isUnconscious ? 1 : 0,
     prone: isUnconscious ? 1 : 0,
+    offGuard: ['confused', 'grabbed', 'restrained', 'prone', 'paralyzed', 'unconscious'].some(id => conditionValue(activeConditions, id) > 0) || isUnconscious ? 1 : 0,
+    immobilized: ['grabbed', 'restrained'].some(id => conditionValue(activeConditions, id) > 0) ? 1 : 0,
     dead: deathThreshold <= 0 || dyingValue >= deathThreshold ? 1 : 0,
   };
   const conditionLevels = {
@@ -648,6 +669,8 @@ export default function App() {
     unconscious: Math.max(conditionValue(activeConditions, 'unconscious'), automaticConditions.unconscious),
     blinded: Math.max(conditionValue(activeConditions, 'blinded'), automaticConditions.blinded),
     prone: Math.max(conditionValue(activeConditions, 'prone'), automaticConditions.prone),
+    offGuard: Math.max(conditionValue(activeConditions, 'offGuard'), automaticConditions.offGuard),
+    immobilized: Math.max(conditionValue(activeConditions, 'immobilized'), automaticConditions.immobilized),
   };
   const statPenalties = Object.fromEntries(['str', 'dex', 'con', 'int', 'wis', 'cha'].map(attribute => [attribute, conditionCheckPenalty(conditionLevels, attribute)]));
   const maxHp = Math.max(1, character.stats.hp.max - conditionValue(conditionLevels, 'drained') * character.level);
