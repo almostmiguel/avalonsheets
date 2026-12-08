@@ -520,7 +520,7 @@ function DetailsView() {
         <h3>Línguas e características</h3>
         <div className="details-facts">
           <div className="details-fact"><span>Idiomas</span><div>{character.languages.map(language => <b key={language}>{language}</b>)}</div></div>
-          <div className="details-fact"><span>Traços</span><div>{character.details.traits.map(trait => <b key={trait}>{trait}</b>)}</div></div>
+          <div className="details-fact"><span>Traços</span><TraitList traits={character.details.traits} /></div>
           <div className="details-fact"><span>Tamanho</span><div><b>{character.details.size}</b></div></div>
         </div>
       </section>

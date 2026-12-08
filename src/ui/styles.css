@@ -507,3 +507,5 @@ body { overflow: hidden; }
 .details-fact > span { display: block; margin-bottom: .4cqh; color: var(--frame); font-size: .67cqw; letter-spacing: .045cqw; text-transform: uppercase; }
 .details-fact > div { display: flex; flex-wrap: wrap; gap: .28cqw; }
 .details-fact b { padding: .24cqh .42cqw; border: .052cqw solid color-mix(in srgb, var(--accent) 35%, transparent); background: color-mix(in srgb, var(--accent) 9%, transparent); color: var(--text); font-size: .78cqw; font-weight: 700; }
+.details-fact .trait-list { margin: 0; gap: .28cqw; }
+.details-fact .trait-chip { min-height: 1.65cqh; padding: .24cqh .42cqw; font-size: .76cqw; letter-spacing: .015cqw; }

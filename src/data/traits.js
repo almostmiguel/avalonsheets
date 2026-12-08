@@ -18,6 +18,8 @@ export const pf2eTraits = {
   elixir: { label: 'Elixir', original: 'Elixir', description: 'Categoria especial de item alquímico, normalmente ingerido.' },
   healing: { label: 'Cura', original: 'Healing', description: 'O item recupera pontos de vida ou restaura a saúde.' },
   human: { label: 'Humano', original: 'Human', description: 'Talento de ancestralidade humana.' },
+  humanoid: { label: 'Humanoide', original: 'Humanoid', description: 'Criatura com forma aproximadamente humanoide.' },
+  medium: { label: 'Médio', original: 'Medium', description: 'Criatura de tamanho Médio, que normalmente ocupa um espaço de 1,5 m.' },
   barbarian: { label: 'Bárbaro', original: 'Barbarian', description: 'Talento associado à classe de bárbaro.' },
   flourish: { label: 'Floreio', original: 'Flourish', description: 'Técnica exigente; só é possível usar uma ação com este traço por rodada.' },
   general: { label: 'Geral', original: 'General', description: 'Talento geral, disponível a qualquer personagem que cumpra os pré-requisitos.' },

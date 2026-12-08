@@ -17,7 +17,7 @@ export const characters = {
     details: {
       flavor: 'Amiri é uma guerreira poderosa, oriunda das paragens geladas do Reino dos Senhores dos Mamutes. Os membros do seu clã, desagradados com a sua ferocidade e independência, tentaram enganá-la para que encontrasse a morte nas terras selvagens e gélidas. Durante a sua jornada, Amiri encontrou o cadáver de um gigante do gelo e apoderou-se da sua enorme espada. Ao regressar, descobriu que tinha sido enganada e, tomada por uma fúria aterradora, acabou por matar vários membros do seu clã. Quando a fúria arrefeceu, decidiu abandonar o clã e partir à descoberta do mundo. Amiri é uma pessoa orgulhosa e impulsiva, que não hesita em recorrer à sua força para resolver problemas.',
       size: 'Médio',
-      traits: ['Humana', 'Humanoide'],
+      traits: ['human', 'humanoid'],
       age: 'Não indicada',
       height: 'Não indicada',
       weight: 'Não indicado',
