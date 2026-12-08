@@ -517,3 +517,22 @@ html:fullscreen, html:fullscreen body, html:fullscreen #root { width: 100%; heig
 .details-fact b { padding: .24cqh .42cqw; border: .052cqw solid color-mix(in srgb, var(--accent) 35%, transparent); background: color-mix(in srgb, var(--accent) 9%, transparent); color: var(--text); font-size: .78cqw; font-weight: 700; }
 .details-fact .trait-list { margin: 0; gap: .28cqw; }
 .details-fact .trait-chip { min-height: 1.65cqh; padding: .24cqh .42cqw; font-size: .76cqw; letter-spacing: .015cqw; }
+
+@media (orientation: landscape) and (max-width: 1024px) and (pointer: coarse) {
+  .immersive-sheet { --detail-text-size: clamp(12px, 1.2cqw, 13px); }
+  .identity-name h1 { font-size: clamp(34px, 4.6875cqw, 46px); }
+  .identity-meta :is(.ancestry-inline, .class-inline, .background-inline, .level-label) { font-size: clamp(12px, 1.25cqw, 14px); }
+  .level-number { font-size: clamp(20px, 2cqw, 24px); }
+  .section-title { font-size: clamp(15px, 1.45cqw, 17px); }
+  .vitals-heading, .talent-category h3, .action-feature-group h3, .action-category > summary, .inventory-category h3, .proficiency-group h3, .condition-card h3, .details-panel h3 { font-size: clamp(14px, 1.3cqw, 16px); }
+  .talent-subheading, .talent-heading-text strong, .talent-actions, .weapon-attack-type, .weapon-attack-stats span, .action-card-name, .inventory-bulk > span, .inventory-wealth > span, .inventory-bulk > strong small, .inventory-wealth > strong small, .inventory-quantity, .inventory-bulk-indicator, .condition-picker-trigger, .condition-picker-search input, .condition-picker-option, .condition-step-value, .condition-source, .details-panel dt, .details-fact > span, .details-fact b, .saving-throw-name, .attribute-item span, .skill-name, .skill-attribute, .proficiency-row > span:first-child { font-size: clamp(11px, 1.15cqw, 12px) !important; }
+  .talent-heading-text small, .talent-card-content > p, .talent-source-name, .action-card > p, .action-card-content > p, .action-source-link, .weapon-attack-body > p, .inventory-drop-hint, .inventory-item-name, .inventory-item-content > p, .inventory-backpack-content > p, .inventory-pack-contents h4, .condition-picker-search kbd, .condition-picker-group-title, .condition-picker-option small, .condition-picker-empty, .condition-card > p, .conditions-empty, .details-panel dd, .details-flavor > p { font-size: clamp(12px, 1.2cqw, 13px) !important; }
+  .talent-heading-text strong, .action-card-name, .inventory-item-name { font-size: clamp(12px, 1.25cqw, 13px) !important; }
+  .trait-chip { font-size: clamp(10px, 1.05cqw, 11px) !important; }
+  .saving-throw-row > strong, .skill-item strong, .weapon-attack-stats strong, .condition-card h3 strong { font-size: clamp(15px, 1.5cqw, 17px); }
+  .inventory-bulk > strong, .inventory-wealth > strong, .temporary-hp-editor strong { font-size: clamp(16px, 1.65cqw, 18px); }
+  .identity-meta .class-inline { font-size: clamp(13px, 1.35cqw, 15px) !important; }
+  .details-flavor-heading { font-size: clamp(14px, 1.4cqw, 16px); }
+  .talent-expand-mark, .action-expand-mark, .condition-step-button, .condition-picker-plus, .condition-option-plus, .inventory-equip-button, .action-state-button, .vitality-edit, .temporary-hp-editor button { font-size: clamp(11px, 1.15cqw, 12px) !important; }
+  .pf2e-action-glyph, .talent-actions .pf2e-action-glyph { font-size: clamp(12px, 1.2cqw, 13px) !important; }
+}
