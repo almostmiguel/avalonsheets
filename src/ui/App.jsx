@@ -1,0 +1,922 @@
+import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { characters } from '../data/characters.js';
+import { characterPalettes } from '../data/palettes.js';
+import { actionCategories } from '../data/actions.js';
+import { pf2eTraits } from '../data/traits.js';
+import { conditions } from '../data/conditions.js';
+
+const character = characters.amiri;
+const palette = characterPalettes[character.palette];
+const ragePalette = characterPalettes[`${character.palette}Rage`];
+const proficiencyTierLabels = ['Treinado', 'Especialista', 'Mestre', 'Lendário'];
+const skillAttributes = {
+  str: { short: 'For', name: 'Força' },
+  dex: { short: 'Des', name: 'Destreza' },
+  con: { short: 'Con', name: 'Constituição' },
+  int: { short: 'Int', name: 'Inteligência' },
+  wis: { short: 'Sab', name: 'Sabedoria' },
+  cha: { short: 'Car', name: 'Carisma' },
+};
+
+function FrameCorners() {
+  return <div className="frame-corners" aria-hidden="true">{Array.from({ length: 4 }, (_, index) => <span key={index} />)}</div>;
+}
+
+function TraitChip({ trait, index }) {
+  const [tooltip, setTooltip] = useState(false);
+  const tooltipId = useId();
+  const chipRef = useRef(null);
+  const tooltipRef = useRef(null);
+  const showTooltip = () => setTooltip(true);
+
+  useLayoutEffect(() => {
+    if (!tooltip) return undefined;
+    const positionTooltip = () => {
+      const element = tooltipRef.current;
+      const anchor = chipRef.current?.getBoundingClientRect();
+      if (!element || !anchor) return;
+      const bounds = element.getBoundingClientRect();
+      const margin = 12;
+      const gap = 8;
+      const width = window.innerWidth;
+      const height = window.innerHeight;
+      const left = Math.max(margin, Math.min(width - bounds.width - margin, anchor.left + anchor.width / 2 - bounds.width / 2));
+      const canPlaceAbove = anchor.top - gap - bounds.height >= margin;
+      const canPlaceBelow = anchor.bottom + gap + bounds.height <= height - margin;
+      const placeAbove = canPlaceAbove || !canPlaceBelow;
+      const proposedTop = placeAbove ? anchor.top - bounds.height - gap : anchor.bottom + gap;
+      const top = Math.max(margin, Math.min(height - bounds.height - margin, proposedTop));
+      element.style.left = `${left}px`;
+      element.style.top = `${top}px`;
+      element.style.visibility = 'visible';
+    };
+
+    positionTooltip();
+    window.addEventListener('resize', positionTooltip);
+    window.addEventListener('scroll', positionTooltip, true);
+    return () => {
+      window.removeEventListener('resize', positionTooltip);
+      window.removeEventListener('scroll', positionTooltip, true);
+    };
+  }, [tooltip]);
+
+  return <>
+    <span
+      className="trait-chip"
+      ref={chipRef}
+      style={{ animationDelay: `${index * 24}ms` }}
+      tabIndex={0}
+      aria-label={`${trait.label}: ${trait.description}`}
+      aria-describedby={tooltip ? tooltipId : undefined}
+      onMouseEnter={showTooltip}
+      onMouseLeave={() => setTooltip(null)}
+      onFocus={showTooltip}
+      onBlur={() => setTooltip(null)}
+    >{trait.label}</span>
+    {tooltip && createPortal(<span
+      id={tooltipId}
+      ref={tooltipRef}
+      className="trait-tooltip"
+      role="tooltip"
+      style={{ visibility: 'hidden' }}
+    >{trait.description}</span>, document.body)}
+  </>;
+}
+
+function TraitList({ traits = [] }) {
+  if (!traits.length) return null;
+  return <div className="trait-list" aria-label="Traços">
+    {traits.map((key, index) => {
+      const trait = pf2eTraits[key];
+      if (!trait) return null;
+      return <TraitChip trait={trait} index={index} key={key} />;
+    })}
+  </div>;
+}
+
+function useAnimatedDisclosure(initialOpen = false) {
+  const [isOpen, setIsOpen] = useState(initialOpen);
+  const contentRef = useRef(null);
+  useLayoutEffect(() => {
+    if (!isOpen || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const content = contentRef.current;
+    if (!content) return;
+    content.animate(
+      [{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'translateY(0)' }],
+      { duration: 240, easing: 'ease-out', fill: 'both' },
+    );
+    content.querySelectorAll('.trait-chip').forEach((chip, index) => {
+      chip.animate(
+        [{ opacity: 0, transform: 'translateY(-4px)' }, { opacity: 1, transform: 'translateY(0)' }],
+        { duration: 220, delay: 45 + index * 35, easing: 'ease-out', fill: 'both' },
+      );
+    });
+  }, [isOpen]);
+  const toggle = event => {
+    event.preventDefault();
+    setIsOpen(open => !open);
+  };
+  return { isOpen, contentRef, toggle };
+}
+
+function TalentCard({ talent }) {
+  const { isOpen, contentRef, toggle } = useAnimatedDisclosure();
+  return <details className="talent-card" key={talent.key} open={isOpen}>
+    <summary aria-expanded={isOpen} onClick={toggle}>
+      <span className="talent-expand-mark" aria-hidden="true">+</span>
+      <span className="talent-heading-text">
+        <strong>{talent.name}</strong>
+        {talent.actionType && <span className="talent-actions"><ActionIcon type={talent.actionType} /></span>}
+        <small>Nível {talent.level}</small>
+      </span>
+    </summary>
+    {isOpen && <div className="talent-card-content" ref={contentRef}>
+      <TraitList traits={talent.traits} />
+      <p>{talent.description}</p>
+      <span className="talent-source-name">{talent.sourceName}</span>
+    </div>}
+  </details>;
+}
+
+function TalentsView() {
+  const sections = [
+    { key: 'class', title: 'Talentos de classe', talents: character.talents.class },
+    { key: 'ancestry', title: 'Talentos de ancestralidade', talents: character.talents.ancestry },
+    { key: 'general', title: 'Talentos gerais', talents: character.talents.general },
+    { key: 'skill', title: 'Talentos de perícia', talents: character.talents.skill },
+  ];
+
+  return <section className="talents-view tab-view-enter" aria-label="Talentos de Amiri">
+    <h2 className="section-title">Talentos</h2>
+    <div className="talents-grid">
+      {sections.map(section => <section className="talent-category" key={section.key} aria-label={section.title}>
+        <h3>{section.title}</h3>
+        <div className="talent-list">
+          {section.talents.map(talent => <TalentCard talent={talent} key={talent.key} />)}
+          {section.key === 'class' && <>
+            <h4 className="talent-subheading">Habilidades de classe</h4>
+            {character.talents.classAbilities.map(ability => <TalentCard talent={ability} key={ability.key} />)}
+          </>}
+        </div>
+      </section>)}
+    </div>
+  </section>;
+}
+
+function ActionIcon({ type }) {
+  if (!type || type === 'activity') return null;
+  const labels = { one: 'Uma a\u00e7\u00e3o', two: 'Duas a\u00e7\u00f5es', three: 'Tr\u00eas a\u00e7\u00f5es', free: 'A\u00e7\u00e3o livre', reaction: 'Rea\u00e7\u00e3o' };
+  const glyphs = { one: '1', two: '2', three: '3', free: '4', reaction: '5' };
+  const label = labels[type] ?? labels.one;
+  return <span className="pf2e-action-glyph" role="img" aria-label={label} title={label}>{glyphs[type] ?? glyphs.one}</span>;
+}
+
+function ActionCard({ action, onAction, actionLabel, actionActive = false }) {
+  const { isOpen, contentRef, toggle } = useAnimatedDisclosure();
+  return <details className="action-card" open={isOpen}>
+    <summary aria-expanded={isOpen} onClick={toggle}>
+      <span className="action-expand-mark" aria-hidden="true">+</span>
+      <span className="action-card-name">{action.name}</span>
+      <ActionIcon type={action.actionType} />
+    </summary>
+    {isOpen && <div className="action-card-content" ref={contentRef}>
+      <TraitList traits={action.traits} />
+      <p>{action.description}</p>
+      {onAction && <div className="action-card-controls">
+        <button type="button" className={`action-state-button${actionActive ? ' active' : ''}`} onClick={onAction} aria-pressed={actionActive}>{actionLabel}</button>
+      </div>}
+    </div>}
+  </details>;
+}
+
+function ActionCategory({ category }) {
+  const { isOpen, contentRef, toggle } = useAnimatedDisclosure();
+  return <details className="action-category" open={isOpen}>
+    <summary aria-expanded={isOpen} onClick={toggle}>
+      <span className="action-expand-mark" aria-hidden="true">+</span>
+      <span>{category.title}</span>
+      <small>{category.actions.length}</small>
+    </summary>
+    {isOpen && <div className="action-category-list" ref={contentRef}>
+        {category.actions.map((action, index) => <ActionCard key={`${category.key}-${index}`} action={{ ...action, actionType: ['exploration', 'downtime'].includes(category.key) ? null : action.actionType }} />)}
+        <a className="action-source-link" href={category.source} target="_blank" rel="noreferrer">Consultar no Archives of Nethys</a>
+      </div>}
+  </details>;
+}
+
+function MechanicsGroup() {
+  return <section className="action-feature-group mechanics-group" aria-label="Mec&#226;nicas">
+    <h3>Mec&#226;nicas</h3>
+    <div className="action-categories mechanics-category-list">
+      {actionCategories.map(category => <ActionCategory category={category} key={category.key} />)}
+    </div>
+  </section>;
+}
+
+function WeaponAttackCard({ name, children }) {
+  const { isOpen, contentRef, toggle } = useAnimatedDisclosure();
+  return <details className="action-card weapon-attack-card" open={isOpen}>
+    <summary aria-expanded={isOpen} onClick={toggle}>
+      <span className="action-expand-mark" aria-hidden="true">+</span>
+      <span className="action-card-name">{name}</span>
+      <ActionIcon type="one" />
+    </summary>
+    {isOpen && <div className="weapon-attack-body" ref={contentRef}>{children}</div>}
+  </details>;
+}
+
+function ActionsView({ isRaging, toggleRage, isTwoHanded, setIsTwoHanded, inventory, equippedItems, attackPenalties }) {
+  const damageBonus = 4 + (isRaging ? 6 : 0);
+  const swordEquipped = inventory.worn.some(item => item.key === 'bastard-sword') && Boolean(equippedItems['bastard-sword']);
+  const javelinEquipped = inventory.worn.some(item => item.key === 'javelin') && Boolean(equippedItems.javelin);
+  const swordAttack = 7 - attackPenalties.str;
+  const javelinAttack = 5 - attackPenalties.dex;
+  const fistAttack = 7 - attackPenalties.str;
+  const rageTalent = character.talents.classAbilities.find(talent => talent.key === 'rage');
+  const quickTemperedTalent = character.talents.classAbilities.find(talent => talent.key === 'quick-tempered');
+  const suddenChargeTalent = character.talents.class.find(talent => talent.key === 'sudden-charge');
+  return <section className="actions-view tab-view-enter" aria-label="Ações de Amiri">
+    <h2 className="section-title">Ações</h2>
+    <div className="actions-scroll">
+      <section className="action-feature-group" aria-label="Ataques com arma">
+        <h3>Ataques com arma</h3>
+        {swordEquipped && <WeaponAttackCard name="Espada bastarda Grande">
+          <TraitList traits={['twoHand']} />
+          <div className="weapon-attack-stats">
+            <div><span>B&#243;nus de ataque</span><strong>{swordAttack >= 0 ? '+' : ''}{swordAttack} / {swordAttack - 5} / {swordAttack - 10}</strong></div>
+            <div className="weapon-damage-row"><span>Dano cortante</span><span className="weapon-attack-damage-value"><strong>1d{isTwoHanded ? 12 : 8} + {damageBonus}</strong><button type="button" className={"weapon-grip-toggle compact" + (isTwoHanded ? ' active' : '')} onClick={() => setIsTwoHanded(value => !value)} aria-label={isTwoHanded ? 'Empunhar espada com uma m&#227;o' : 'Empunhar espada com duas m&#227;os'} aria-pressed={isTwoHanded} title={isTwoHanded ? 'Empunhar com uma m&#227;o' : 'Empunhar com duas m&#227;os'}>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3 21 10l-2 2-2-2-8 8-3-3 8-8-2-2 2-2Z" /><path d="m4 17 3 3-2 1-3-3 2-1Z" /><path d="M4 13 2 11M8 21l-2 2" /></svg>
+              </button></span></div>
+          </div>
+        </WeaponAttackCard>}
+        {javelinEquipped && <WeaponAttackCard name="Azagaia">
+          <TraitList traits={['thrown']} />
+          <div className="weapon-attack-stats">
+            <div><span>B&#243;nus de ataque</span><strong>{javelinAttack >= 0 ? '+' : ''}{javelinAttack} / {javelinAttack - 5} / {javelinAttack - 10}</strong></div>
+            <div><span>Dano perfurante</span><strong>1d6 + 4</strong></div>
+          </div>
+        </WeaponAttackCard>}
+        <WeaponAttackCard name="Soco">
+          <TraitList traits={['agile', 'finesse', 'nonlethal', 'unarmed']} />
+          <div className="weapon-attack-stats">
+            <div><span>B&#243;nus de ataque</span><strong>{fistAttack >= 0 ? '+' : ''}{fistAttack} / {fistAttack - 4} / {fistAttack - 8}</strong></div>
+            <div><span>Dano contundente</span><strong>1d4 + {isRaging ? 5 : 4}</strong></div>
+          </div>
+        </WeaponAttackCard>
+      </section>
+
+      <section className="action-feature-group" aria-label="Talentos e habilidades com ações">
+        <h3>Talentos e habilidades</h3>
+        <ActionCard action={rageTalent} onAction={toggleRage} actionLabel={isRaging ? 'Desativar Fúria' : 'Ativar Fúria'} actionActive={isRaging} />
+        <ActionCard action={quickTemperedTalent} />
+        <ActionCard action={suddenChargeTalent} />
+      </section>
+
+      <section className="action-feature-group" aria-label="Itens com ações">
+        <h3>Itens</h3>
+        <ActionCard action={{ name: 'Elixir da vida menor ×2', actionType: 'one', description: 'Consumível alquímico. Beber o elixir recupera 1d6 PV e concede +1 de bônus de item nos salvamentos contra doenças e venenos durante 10 minutos.' }} />
+      </section>
+
+      <div className="action-categories"><MechanicsGroup /></div>
+    </div>
+  </section>;
+}
+
+function itemBulkUnits(item) {
+  return (item.bulkUnits ?? 0) * (item.bulkByQuantity ? item.quantity ?? 1 : 1);
+}
+
+function sumBulkUnits(items = []) {
+  return items.reduce((total, item) => total + itemBulkUnits(item), 0);
+}
+
+function formatBulk(units) {
+  if (!units) return '—';
+  const volumes = Math.floor(units / 10);
+  const light = units % 10;
+  if (!volumes) return `${light}L`;
+  return light ? `${volumes},${light}` : `${volumes}`;
+}
+
+function InventoryItem({ item, onDragStart, isEquipped = false, onEquipToggle }) {
+  const bulkLabel = formatBulk(itemBulkUnits(item));
+  const { isOpen, contentRef, toggle } = useAnimatedDisclosure();
+  return <details className="inventory-item" open={isOpen}>
+    <summary aria-expanded={isOpen} onClick={toggle} draggable onDragStart={onDragStart}>
+      <span className="inventory-expand-mark" aria-hidden="true">+</span>
+      <span className="inventory-item-name">{item.name}</span>
+      {(item.quantity || item.unit) && <span className="inventory-quantity">
+        {item.quantity && '\u00d7' + item.quantity}{item.unit && ' ' + item.unit}
+      </span>}
+      {item.equippable && onEquipToggle && <button type="button" draggable={false} className={`inventory-equip-button${isEquipped ? ' equipped' : ''}`} onClick={event => { event.preventDefault(); event.stopPropagation(); onEquipToggle(item.key); }} aria-pressed={isEquipped} aria-label={`${isEquipped ? 'Desequipar' : 'Equipar'} ${item.name}`} title={isEquipped ? 'Desequipar' : 'Equipar'}>
+        {isEquipped ? 'Desequipar' : 'Equipar'}
+      </button>}
+      <span className="inventory-bulk-indicator" title={'Volume: ' + bulkLabel} aria-label={'Volume ' + bulkLabel}>{bulkLabel}</span>
+    </summary>
+    {isOpen && <div className="inventory-item-content" ref={contentRef}>
+      <TraitList traits={item.traits} />
+      <p>{item.description}</p>
+    </div>}
+  </details>;
+}
+
+function BackpackItem({ backpack, contents, contentsBulk, onDrop }) {
+  const { isOpen, contentRef, toggle } = useAnimatedDisclosure(true);
+  return <details className="inventory-backpack" open={isOpen}>
+    <summary aria-expanded={isOpen} onClick={toggle}>
+      <span className="inventory-expand-mark" aria-hidden="true">+</span>
+      <span className="inventory-item-name">{backpack.name}</span>
+      <span className="inventory-bulk-indicator" title="Volume: -">-</span>
+    </summary>
+    {isOpen && <div className="inventory-backpack-content" ref={contentRef}>
+      <p>{backpack.description}</p>
+      <div className="inventory-pack-contents inventory-drop-zone" onDragOver={event => event.preventDefault()} onDrop={onDrop}>
+        <h4>Conte&#250;do da mochila <span>{formatBulk(contentsBulk)} / {formatBulk(backpack.capacityUnits)}</span></h4>
+        {contents.map(item => <InventoryItem item={item} onDragStart={event => { event.dataTransfer.effectAllowed = 'move'; event.dataTransfer.setData('text/plain', item.key); }} key={item.key} />)}
+        <span className="inventory-drop-hint">Larga aqui para guardar na mochila</span>
+      </div>
+    </div>}
+  </details>;
+}
+
+function InventoryView({ inventory, equippedItems, onMoveItem, onToggleEquipped }) {
+  const backpack = inventory.worn.find(item => item.key === 'backpack');
+  const stowedItems = inventory.stowed;
+  const packedUnits = sumBulkUnits(stowedItems);
+  const packedLoad = Math.max(0, packedUnits - (backpack?.capacityUnits ?? 0) / 2);
+  const currentBulkUnits = sumBulkUnits(inventory.worn) + packedLoad;
+  const sections = [
+    { key: 'worn', title: 'Equipamento', items: inventory.worn },
+  ];
+  const acceptDrop = (event, target) => {
+    event.preventDefault();
+    event.stopPropagation();
+    event.dataTransfer.dropEffect = 'move';
+    const key = event.dataTransfer.getData('text/plain');
+    if (key) onMoveItem(key, target);
+  };
+
+  return <section className="inventory-view tab-view-enter" aria-label="Inventário de Amiri">
+    <h2 className="section-title">Inventário</h2>
+    <div className="inventory-overview">
+      <div className="inventory-bulk">
+        <span>Carga</span>
+        <strong>{formatBulk(currentBulkUnits)}<small> / {character.inventory.bulk.maximum} {character.inventory.bulk.unit}</small></strong>
+        <div className="bulk-meter" role="meter" aria-label="Carga transportada" aria-valuemin="0" aria-valuemax={character.inventory.bulk.maximum * 10} aria-valuenow={currentBulkUnits}>
+          <span style={{ width: `${Math.min(currentBulkUnits / (character.inventory.bulk.maximum * 10) * 100, 100)}%` }} />
+        </div>
+      </div>
+      <div className="inventory-wealth" aria-label="Riqueza">
+        <span>Riqueza</span>
+        {inventory.wealth.map(coin => <strong key={coin.key}>{coin.amount}<small>{coin.label}</small></strong>)}
+      </div>
+    </div>
+    <div className="inventory-categories">
+      {sections.map(section => <section className="inventory-category" key={section.key} aria-label={section.title}>
+        <h3>{section.title}</h3>
+        <div className="inventory-list inventory-drop-zone" onDragOver={event => event.preventDefault()} onDrop={event => acceptDrop(event, 'worn')}>
+          {section.items.map(item => item.key === 'backpack'
+            ? <BackpackItem backpack={item} contents={stowedItems} contentsBulk={packedUnits} onDrop={event => acceptDrop(event, 'stowed')} key={item.key} />
+            : <InventoryItem item={item} isEquipped={Boolean(equippedItems[item.key])} onEquipToggle={onToggleEquipped} onDragStart={event => { event.dataTransfer.effectAllowed = 'move'; event.dataTransfer.setData('text/plain', item.key); }} key={item.key} />)}
+          <span className="inventory-drop-hint">Larga aqui para vestir</span>
+        </div>
+      </section>)}
+    </div>
+  </section>;
+}
+
+function ConditionsView({ activeConditions, automaticConditions, deathThreshold, onSetCondition }) {
+  const [isPickerOpen, setIsPickerOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const pickerRef = useRef(null);
+  const searchRef = useRef(null);
+  const active = conditions.filter(condition => (activeConditions[condition.id] ?? 0) > 0 || (automaticConditions[condition.id] ?? 0) > 0);
+  const normalize = value => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase();
+  const matchingConditions = conditions.filter(condition => normalize(condition.name).includes(normalize(query)));
+
+  useEffect(() => {
+    if (!isPickerOpen) return undefined;
+    searchRef.current?.focus();
+    const handlePointerDown = event => { if (!pickerRef.current?.contains(event.target)) setIsPickerOpen(false); };
+    const handleKeyDown = event => { if (event.key === 'Escape') setIsPickerOpen(false); };
+    document.addEventListener('pointerdown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => { document.removeEventListener('pointerdown', handlePointerDown); document.removeEventListener('keydown', handleKeyDown); };
+  }, [isPickerOpen]);
+
+  function addCondition(condition) {
+    const current = activeConditions[condition.id] ?? 0;
+    const max = condition.id === 'dying' ? deathThreshold : condition.max;
+    const next = condition.id === 'dying' && current === 0
+      ? 1 + (activeConditions.wounded ?? 0)
+      : Math.max(current, 0) + 1;
+    onSetCondition(condition.id, condition.scalable ? Math.min(max, next) : 1);
+    setQuery('');
+    setIsPickerOpen(false);
+  }
+
+  return <section className="conditions-view tab-view-enter" aria-label="Gestor de condi&#231;&#245;es">
+    <h2 className="section-title">Condi&#231;&#245;es</h2>
+    <div className="condition-picker-wrap" ref={pickerRef}>
+      <button type="button" className={`condition-picker-trigger${isPickerOpen ? ' open' : ''}`} aria-haspopup="listbox" aria-expanded={isPickerOpen} onClick={() => setIsPickerOpen(open => !open)}>
+        <span className="condition-picker-plus" aria-hidden="true">+</span>
+        <span>Adicionar condi&#231;&#227;o</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5" /></svg>
+      </button>
+      {isPickerOpen && <div className="condition-picker-menu">
+        <label className="condition-picker-search">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.4" /><path d="m16 16 4.5 4.5" /></svg>
+          <input ref={searchRef} type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Procurar condi&#231;&#227;o..." aria-label="Filtrar condi&#231;&#245;es" />
+          <kbd>ESC</kbd>
+        </label>
+        <div className="condition-picker-options" role="listbox" aria-label="Condi&#231;&#245;es dispon&#237;veis">
+          {matchingConditions.length ? matchingConditions.map(condition => {
+            const value = Math.max(activeConditions[condition.id] ?? 0, automaticConditions[condition.id] ?? 0);
+            return <button type="button" role="option" aria-selected="false" className="condition-picker-option" key={condition.id} onClick={() => addCondition(condition)}>
+              <span>{condition.name}</span>
+              {value > 0 && <small>{condition.scalable ? `${value} ativa` : 'Ativa'}</small>}
+              <span className="condition-option-plus" aria-hidden="true">+</span>
+            </button>;
+          }) : <p className="condition-picker-empty">Nenhuma condi&#231;&#227;o encontrada.</p>}
+        </div>
+      </div>}
+    </div>
+    <div className="condition-list" aria-live="polite">
+      {active.length ? active.map(condition => {
+        const manualValue = activeConditions[condition.id] ?? 0;
+        const automaticValue = automaticConditions[condition.id] ?? 0;
+        const value = Math.max(manualValue, automaticValue);
+        const maxValue = condition.id === 'dying' ? deathThreshold : condition.max;
+        return <article className="condition-card" key={condition.id}>
+          <div className="condition-card-heading">
+            <h3>{condition.name}{condition.scalable && <strong>{value}</strong>}</h3>
+            {automaticValue > 0 && <span className="condition-source">Equipamento</span>}
+          </div>
+          <p>{condition.id === 'doomed' ? `Reduz para ${deathThreshold} o valor de Morrendo em que Amiri morre.` : condition.id === 'dying' ? `${condition.description} Limite para morrer: ${deathThreshold}.` : condition.description}</p>
+          <div className="condition-card-controls">
+            {condition.scalable && <div className="condition-stepper" aria-label={`Nível de ${condition.name}`}>
+              <button type="button" className="condition-step-button" onClick={() => onSetCondition(condition.id, Math.max(0, manualValue - 1))} aria-label={`Diminuir ${condition.name}`} disabled={manualValue <= 0}>&#8722;</button>
+              <span className="condition-step-value">{automaticValue > 0 && manualValue <= automaticValue ? `${automaticValue} pelo equipamento` : `Valor ${manualValue}`}</span>
+              <button type="button" className="condition-step-button" onClick={() => onSetCondition(condition.id, Math.min(maxValue, condition.id === 'dying' && manualValue === 0 ? 1 + (activeConditions.wounded ?? 0) : manualValue + 1))} aria-label={`Aumentar ${condition.name}`} disabled={manualValue >= maxValue}>+</button>
+            </div>}
+            {manualValue > 0 && <button type="button" className="condition-remove-button" onClick={() => onSetCondition(condition.id, 0)} aria-label={`Remover ${condition.name}`} title={`Remover ${condition.name}`}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 3v6m4-6v6" /></svg>
+            </button>}
+          </div>
+        </article>;
+      }) : <p className="conditions-empty">Nenhuma condi&#231;&#227;o ativa.</p>}
+    </div>
+  </section>;
+}
+
+function DetailsView() {
+  const identity = [
+    ['Ancestralidade', character.ancestry], ['Heran\u00e7a', character.heritageLabel],
+    ['Classe', character.classLabel], ['Instinto', character.subclassLabel],
+    ['Antecedente', character.backgroundLabel], ['N\u00edvel', character.level],
+  ];
+  return <section className="details-view tab-view-enter" aria-label="Detalhes da personagem">
+    <h2 className="section-title">Detalhes</h2>
+    <div className="details-grid">
+      <section className="details-panel">
+        <h3>Identidade</h3>
+        <dl>{identity.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+      </section>
+      <section className="details-panel">
+        <h3>Atributos</h3>
+        <div className="details-attributes">{character.attributes.map(attribute => <div key={attribute.key}><span>{attribute.label}</span><strong>{attribute.mod >= 0 ? '+' : ''}{attribute.mod}</strong></div>)}</div>
+      </section>
+      <section className="details-panel">
+        <h3>Idiomas</h3>
+        <p>{character.languages.join(', ')}</p>
+      </section>
+      <section className="details-panel">
+        <h3>Profici&#234;ncias</h3>
+        <div className="details-proficiencies"><div><strong>Armadura</strong><span>{character.proficiencies.armor.filter(item => item.rank !== 'untrained').map(item => item.label).join(', ')}</span></div><div><strong>Armas</strong><span>{character.proficiencies.weapons.filter(item => item.rank !== 'untrained').map(item => item.label).join(', ')}</span></div></div>
+      </section>
+    </div>
+  </section>;
+}
+function conditionValue(conditionState, id) {
+  return Math.max(0, Number(conditionState[id]) || 0);
+}
+
+function conditionCheckPenalty(conditionState, attribute) {
+  const universalPenalty = Math.max(conditionValue(conditionState, 'frightened'), conditionValue(conditionState, 'sickened'));
+  const attributeConditions = { str: 'enfeebled', dex: 'clumsy', con: 'drained', int: 'stupefied', wis: 'stupefied', cha: 'stupefied' };
+  return Math.max(universalPenalty, conditionValue(conditionState, attributeConditions[attribute]));
+}
+
+function conditionAcPenalty(conditionState) {
+  return ['offGuard', 'grabbed', 'restrained', 'prone'].some(id => conditionValue(conditionState, id) > 0) ? 2 : 0;
+}
+
+function FloatingSheetMenu({ onSelect, onReset }) {
+  const [activeItem, setActiveItem] = useState('sumario');
+  const [isCollapsed, setIsCollapsed] = useState(false);
+  const items = [
+    { key: 'condicoes', label: 'Condi\u00e7\u00f5es', icon: <><path d="M12 3 20 6v5c0 5-3.5 8-8 10-4.5-2-8-5-8-10V6l8-3Z" /><path d="M12 8v8M8 12h8" /></> },
+    { key: 'sumario', label: 'Sum\u00e1rio', icon: <><path d="M9 6h11M9 12h11M9 18h11" /><path d="M4 6h.01M4 12h.01M4 18h.01" /></> },
+    { key: 'acoes', label: 'A\u00e7\u00f5es', icon: <><path d="m14.5 17.5 3 3L22 16l-3-3" /><path d="m8.5 15.5 7-7" /><path d="m11 7 6-6 2 2-6 6" /><path d="m5 17 2 2 6-6" /><path d="m4 8 4 4M5 5l4 4" /></> },
+    { key: 'inventario', label: 'Invent\u00e1rio', icon: <><path d="m4 7 8-4 8 4v10l-8 4-8-4z" /><path d="m4 7 8 4 8-4M12 11v10M8 5l8 4" /></> },
+    { key: 'talentos', label: 'Talentos', icon: <><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z" /><path d="m19 15 1.1 2.9L23 19l-2.9 1.1L19 23l-1.1-2.9L15 19l2.9-1.1L19 15Z" /></> },
+    { key: 'detalhes', label: 'Detalhes', icon: <><path d="M5 4h13a2 2 0 0 1 2 2v14H7a3 3 0 0 1-3-3V6a2 2 0 0 1 2-2Z" /><path d="M4 17a3 3 0 0 1 3-3h13M8 8h8M8 11h6" /></> },
+    { key: 'notas', label: 'Notas', icon: <><path d="M5 3h10l4 4v14H5z" /><path d="M15 3v5h5M8 12h8M8 16h6" /></> },
+  ];
+
+  return <nav id="sheet-navigation" className={`floating-sheet-menu${isCollapsed ? ' collapsed' : ''}`} aria-label="Menu da ficha">
+    {items.map(item => <button type="button" className={`floating-menu-item${activeItem === item.key ? ' active' : ''}${isCollapsed && item.key !== 'sumario' ? ' hidden' : ''}`} key={item.key} aria-label={item.label} title={item.label} aria-hidden={isCollapsed && item.key !== 'sumario'} aria-pressed={activeItem === item.key} aria-expanded={item.key === 'sumario' ? !isCollapsed : undefined} aria-controls={item.key === 'sumario' ? 'sheet-navigation' : undefined} tabIndex={isCollapsed && item.key !== 'sumario' ? -1 : 0} onClick={() => {
+      if (item.key === 'sumario') {
+        onSelect?.('sumario');
+        if (isCollapsed) {
+          setIsCollapsed(false);
+          setActiveItem('sumario');
+        } else if (activeItem === 'sumario') {
+          setIsCollapsed(true);
+        } else {
+          setActiveItem('sumario');
+        }
+      } else {
+        setActiveItem(item.key);
+        onSelect?.(item.key);
+      }
+    }}>
+      <svg viewBox="0 0 24 24" aria-hidden="true">{item.icon}</svg>
+    </button>)}
+    <span className="floating-menu-divider" aria-hidden="true" />
+    <button type="button" className="floating-menu-item reset-sheet-button" aria-label="Repor ficha predefinida" title="Repor ficha predefinida" onClick={() => { if (onReset?.()) { setActiveItem('sumario'); setIsCollapsed(false); } }}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2.64 6.36" /><path d="M3 4v7h7" /></svg>
+    </button>
+  </nav>;
+}
+
+const sheetStorageKey = id => `pf2e-character-sheet:${id}:v1`;
+
+function readSavedSheet(id) {
+  try {
+    const saved = JSON.parse(window.localStorage.getItem(sheetStorageKey(id)) ?? 'null');
+    if (!saved || typeof saved !== 'object') return {};
+    return {
+      ...(saved.inventory && Array.isArray(saved.inventory.worn) && Array.isArray(saved.inventory.stowed) && Array.isArray(saved.inventory.wealth) ? { inventory: saved.inventory } : {}),
+      ...(saved.equippedItems && typeof saved.equippedItems === 'object' ? { equippedItems: saved.equippedItems } : {}),
+      ...(saved.activeConditions && typeof saved.activeConditions === 'object' ? { activeConditions: saved.activeConditions } : {}),
+      ...(Number.isFinite(saved.currentHp) ? { currentHp: saved.currentHp } : {}),
+      ...(Number.isFinite(saved.temporaryHp) ? { temporaryHp: saved.temporaryHp } : {}),
+      ...(Array.isArray(saved.heroPoints) && saved.heroPoints.length === 3 ? { heroPoints: saved.heroPoints.map(Boolean) } : {}),
+      ...(typeof saved.isRaging === 'boolean' ? { isRaging: saved.isRaging } : {}),
+      ...(typeof saved.isTwoHanded === 'boolean' ? { isTwoHanded: saved.isTwoHanded } : {}),
+    };
+  } catch {
+    return {};
+  }
+}
+
+export default function App() {
+  const sheetRef = useRef(null);
+  const skillSplit = Math.ceil(character.skills.length / 2);
+  const skillColumns = [character.skills.slice(0, skillSplit), character.skills.slice(skillSplit)];
+  const [savedInitial] = useState(() => readSavedSheet(character.id));
+  const [inventory, setInventory] = useState(() => savedInitial.inventory ?? character.inventory);
+  const [equippedItems, setEquippedItems] = useState(() => savedInitial.equippedItems ?? Object.fromEntries([...character.inventory.worn, ...character.inventory.stowed].filter(item => item.equippable).map(item => [item.key, Boolean(item.equipped)])));
+  const [activeConditions, setActiveConditions] = useState(() => savedInitial.activeConditions ?? {});
+  const [currentHp, setCurrentHp] = useState(() => Math.max(0, Math.min(character.stats.hp.max, savedInitial.currentHp ?? character.stats.hp.max)));
+  const [editingHp, setEditingHp] = useState(false);
+  const [temporaryHp, setTemporaryHp] = useState(() => Math.max(0, savedInitial.temporaryHp ?? 0));
+  const [editingTemporaryHp, setEditingTemporaryHp] = useState(false);
+  const [heroPoints, setHeroPoints] = useState(() => savedInitial.heroPoints ?? [true, false, false]);
+  const [sheetView, setSheetView] = useState('sumario');
+  const [isRaging, setIsRaging] = useState(() => savedInitial.isRaging ?? false);
+  const [isTwoHanded, setIsTwoHanded] = useState(() => savedInitial.isTwoHanded ?? false);
+  const [rageArtworkLoaded, setRageArtworkLoaded] = useState(false);
+  const activePalette = isRaging ? ragePalette : palette;
+  useLayoutEffect(() => {
+    for (const [property, value] of Object.entries(activePalette)) {
+      document.documentElement.style.setProperty(property, value);
+    }
+  }, [activePalette]);
+  const swordEquipped = inventory.worn.some(item => item.key === 'bastard-sword') && Boolean(equippedItems['bastard-sword']);
+  const conditionLevels = { ...activeConditions, clumsy: Math.max(conditionValue(activeConditions, 'clumsy'), swordEquipped ? 1 : 0) };
+  const statPenalties = Object.fromEntries(['str', 'dex', 'con', 'int', 'wis', 'cha'].map(attribute => [attribute, conditionCheckPenalty(conditionLevels, attribute)]));
+  const maxHp = Math.max(1, character.stats.hp.max - conditionValue(conditionLevels, 'drained') * character.level);
+  const deathThreshold = Math.max(1, 4 + (character.talents.general.some(talent => talent.key === 'diehard') ? 1 : 0) - conditionValue(conditionLevels, 'doomed'));
+  const savingThrows = [
+    { key: 'fortitude', label: 'Fortitude', ...character.stats.fortitude, value: character.stats.fortitude.value - conditionCheckPenalty(conditionLevels, 'con') },
+    { key: 'reflex', label: 'Reflexos', ...character.stats.reflex, value: character.stats.reflex.value - conditionCheckPenalty(conditionLevels, 'dex') },
+    { key: 'will', label: 'Vontade', ...character.stats.will, value: character.stats.will.value - conditionCheckPenalty(conditionLevels, 'wis') },
+  ];
+  const equippedArmor = inventory.worn.find(item => item.equipmentType === 'armor' && equippedItems[item.key]);
+  const armorProficiencyKey = equippedArmor?.proficiencyKey ?? 'unarmored';
+  const armorRank = character.proficiencies.armor.find(item => item.key === armorProficiencyKey)?.rank ?? 'untrained';
+  const proficiencyBonus = armorRank === 'legendary' ? 8 : armorRank === 'master' ? 6 : armorRank === 'expert' ? 4 : armorRank === 'trained' ? 2 : 0;
+  const proficiencyLevel = armorRank === 'untrained' ? 0 : character.level;
+  const dexterityModifier = character.attributes.find(attribute => attribute.key === 'dex')?.mod ?? 0;
+  const armorDexterity = Math.min(dexterityModifier, equippedArmor?.dexCap ?? Infinity);
+  const calculatedAc = 10 + armorDexterity + proficiencyLevel + proficiencyBonus + (equippedArmor?.armorBonus ?? 0);
+  const effectiveAc = calculatedAc - Math.max(conditionValue(conditionLevels, 'clumsy'), conditionValue(conditionLevels, 'frightened'), conditionValue(conditionLevels, 'sickened')) - conditionAcPenalty(conditionLevels);
+  const effectivePerception = character.stats.perception.value - conditionCheckPenalty(conditionLevels, 'wis');
+  const effectiveClassDc = character.stats.classDc.value - conditionCheckPenalty(conditionLevels, 'str');
+  const effectiveSpeed = ['immobilized', 'grabbed', 'restrained'].some(id => conditionValue(conditionLevels, id) > 0) ? 0 : character.stats.speed.value;
+  const temporaryHpRatio = Math.min(temporaryHp / maxHp, 1);
+  const heartGlow = temporaryHp > 0 ? 0.12 + temporaryHpRatio * 0.48 : 0;
+  const showRageArtwork = isRaging && rageArtworkLoaded;
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(sheetStorageKey(character.id), JSON.stringify({ inventory, equippedItems, activeConditions, currentHp, temporaryHp, heroPoints, isRaging, isTwoHanded }));
+    } catch (error) {
+      console.warn('Não foi possível guardar o estado da ficha neste navegador.', error);
+    }
+  }, [inventory, equippedItems, activeConditions, currentHp, temporaryHp, heroPoints, isRaging, isTwoHanded]);
+
+  useEffect(() => {
+    setCurrentHp(current => Math.min(current, maxHp));
+  }, [maxHp]);
+
+  useEffect(() => {
+    const sheet = sheetRef.current;
+    if (!sheet || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    let animationFrame = 0;
+    let pointer = null;
+    const reset = () => {
+      pointer = null;
+      sheet.style.setProperty('--pointer-x', '0');
+      sheet.style.setProperty('--pointer-y', '0');
+    };
+    const move = event => {
+      pointer = event;
+      if (animationFrame) return;
+      animationFrame = window.requestAnimationFrame(() => {
+        animationFrame = 0;
+        if (!pointer) return;
+        const bounds = sheet.getBoundingClientRect();
+        const x = Math.max(-1, Math.min(1, ((pointer.clientX - bounds.left) / bounds.width - .5) * 2));
+        const y = Math.max(-1, Math.min(1, ((pointer.clientY - bounds.top) / bounds.height - .5) * 2));
+        sheet.style.setProperty('--pointer-x', x.toFixed(3));
+        sheet.style.setProperty('--pointer-y', y.toFixed(3));
+      });
+    };
+
+    sheet.addEventListener('pointermove', move, { passive: true });
+    sheet.addEventListener('pointerleave', reset);
+    window.addEventListener('blur', reset);
+    return () => {
+      sheet.removeEventListener('pointermove', move);
+      sheet.removeEventListener('pointerleave', reset);
+      window.removeEventListener('blur', reset);
+      if (animationFrame) window.cancelAnimationFrame(animationFrame);
+    };
+  }, []);
+
+  function updateCurrentHp(value) {
+    const nextHp = Math.max(0, Math.min(maxHp, Math.round(Number(value) || 0)));
+    setCurrentHp(nextHp);
+    if (nextHp > 0) {
+      setActiveConditions(current => {
+        if (!(current.dying > 0)) return current;
+        return { ...current, dying: 0, wounded: Math.min(4, (current.wounded ?? 0) + 1) };
+      });
+    }
+  }
+
+  function setCondition(id, value) {
+    setActiveConditions(current => {
+      const definition = conditions.find(condition => condition.id === id);
+      const maximum = id === 'dying' ? deathThreshold : definition?.max;
+      const nextValue = Math.max(0, Math.min(definition?.scalable ? maximum : 1, Math.round(Number(value) || 0)));
+      const next = { ...current };
+      if (nextValue === 0) delete next[id];
+      else next[id] = nextValue;
+      return next;
+    });
+    if (id === 'dying' && value > 0) setCurrentHp(0);
+  }
+
+  function moveInventoryItem(key, target) {
+    if (key === 'backpack') return;
+    setInventory(current => {
+      const from = target === 'stowed' ? 'worn' : 'stowed';
+      const item = current[from].find(entry => entry.key === key);
+      if (!item) return current;
+      return {
+        ...current,
+        [from]: current[from].filter(entry => entry.key !== key),
+        [target]: [...current[target], item],
+      };
+    });
+    setEquippedItems(current => ({ ...current, [key]: false }));
+    if (key === 'bastard-sword' && target === 'stowed') setIsTwoHanded(false);
+  }
+
+  function toggleEquippedItem(key) {
+    const item = inventory.worn.find(entry => entry.key === key);
+    if (!item?.equippable) return;
+    const willEquip = !equippedItems[key];
+    setEquippedItems(current => ({ ...current, [key]: willEquip }));
+    if (key === 'bastard-sword' && !willEquip) setIsTwoHanded(false);
+  }
+
+  function toggleRage() {
+    if (!isRaging) setTemporaryHp(value => Math.max(value, 3));
+    setIsRaging(!isRaging);
+  }
+
+  function resetSheet() {
+    if (!window.confirm('Repor a ficha da Amiri aos valores predefinidos? As alterações guardadas neste navegador serão apagadas.')) return false;
+    setInventory(character.inventory);
+    setEquippedItems(Object.fromEntries([...character.inventory.worn, ...character.inventory.stowed].filter(item => item.equippable).map(item => [item.key, Boolean(item.equipped)])));
+    setActiveConditions({});
+    setCurrentHp(character.stats.hp.max);
+    setTemporaryHp(0);
+    setHeroPoints([true, false, false]);
+    setIsRaging(false);
+    setIsTwoHanded(false);
+    setEditingHp(false);
+    setEditingTemporaryHp(false);
+    setSheetView('sumario');
+    return true;
+  }
+
+  return <>
+    <main ref={sheetRef} className="immersive-sheet" style={activePalette}>
+      <div className="page-grain" aria-hidden="true" />
+      <div className="page-vignette" aria-hidden="true" />
+      <div className="frame-border" aria-hidden="true"><FrameCorners /></div>
+
+      <header className="identity-header">
+        <div className="identity-name"><h1>{character.name}</h1></div>
+        <div className="hero-points" role="group" aria-label="Pontos de herói">
+          {heroPoints.map((checked, index) => <label className="hero-point-toggle" key={index}>
+            <input type="checkbox" checked={checked} onChange={event => setHeroPoints(points => points.map((point, pointIndex) => pointIndex === index ? event.target.checked : point))} aria-label={`Ponto de herói ${index + 1}`} />
+            <span aria-hidden="true">{checked ? '★' : '☆'}</span>
+          </label>)}
+        </div>
+        <div className="identity-meta">
+          <span className="class-inline swap-label" tabIndex={0} aria-label={`${character.classLabel}; subclasse ${character.subclassLabel}`}>
+            <span>{character.classLabel}</span>
+            <span aria-hidden="true">{character.subclassLabel}</span>
+          </span>
+          <span className="field-separator" aria-hidden="true">✦</span>
+          <span className="ancestry-inline swap-label" tabIndex={0} aria-label={`${character.ancestryLabel}; herança ${character.heritageLabel}`}>
+            <span>{character.ancestryLabel}</span>
+            <span aria-hidden="true">{character.heritageLabel}</span>
+          </span>
+          <span className="field-separator" aria-hidden="true">✦</span>
+          <span className="background-inline">{character.backgroundLabel}</span>
+          <span className="field-separator" aria-hidden="true">✦</span>
+          <div className="level-field" aria-label={`Nível ${character.level}`}>
+            <span className="level-label">NÍVEL</span>
+            <span className="level-number">{character.level}</span>
+          </div>
+        </div>
+      </header>
+
+      {sheetView === 'acoes' ? <ActionsView isRaging={isRaging} toggleRage={toggleRage} isTwoHanded={isTwoHanded} setIsTwoHanded={setIsTwoHanded} inventory={inventory} equippedItems={equippedItems} attackPenalties={statPenalties} /> : sheetView === 'talentos' ? <TalentsView /> : sheetView === 'inventario' ? <InventoryView inventory={inventory} equippedItems={equippedItems} onMoveItem={moveInventoryItem} onToggleEquipped={toggleEquippedItem} /> : sheetView === 'condicoes' ? <ConditionsView activeConditions={activeConditions} automaticConditions={{ clumsy: swordEquipped ? 1 : 0 }} deathThreshold={deathThreshold} onSetCondition={setCondition} /> : sheetView === 'detalhes' ? <DetailsView /> : <>
+      <h2 className="vitals-heading section-title tab-view-enter">Defesas</h2>
+      <div className="vitals-cluster tab-view-enter">
+        <section className="defenses-display" aria-label="Resistências e imunidades">
+          <div className="defense-entry">
+            <span>Resistências</span>
+            <strong>{character.resistances.length ? character.resistances.join(', ') : '—'}</strong>
+          </div>
+          <div className="defense-entry">
+            <span>Imunidades</span>
+            <strong>{character.immunities.length ? character.immunities.join(', ') : '—'}</strong>
+          </div>
+        </section>
+
+        <section className="vitality-display" aria-label="Pontos de vida" style={{ '--heart-color-mix': `${Math.round(currentHp / maxHp * 100)}%`, '--heart-glow-size': `${heartGlow}cqw`, '--heart-glow-soft-size': `${heartGlow * 1.8}cqw` }}>
+          <svg className={`vitality-heart${temporaryHp > 0 ? ' has-temporary-hp' : ''}`} viewBox="0 0 32 30" aria-hidden="true"><path d="M16 28S2 19.7 2 10A7.4 7.4 0 0 1 16 6.2 7.4 7.4 0 0 1 30 10c0 9.7-14 18-14 18Z" /></svg>
+          <div className="vitality-info">
+            <div className="vitality-primary-row">
+              <div className="vitality-values">
+                {editingHp ? <input type="number" min="0" max={maxHp} step="1" value={currentHp} onChange={event => updateCurrentHp(event.target.value)} onKeyDown={event => event.key === 'Enter' && setEditingHp(false)} aria-label="Pontos de vida atuais" /> : <strong>{currentHp}</strong>}
+                <span aria-hidden="true">/</span>
+                <strong>{maxHp}</strong>
+              </div>
+              <span className="vitality-unit">PV</span>
+              <button type="button" className="vitality-edit" onClick={() => setEditingHp(editing => !editing)} aria-label={editingHp ? 'Concluir edição dos pontos de vida' : 'Editar pontos de vida atuais'} aria-expanded={editingHp}>{editingHp ? '✓' : '✎'}</button>
+            </div>
+            <div className="temporary-hp-values">
+              {editingTemporaryHp ? <div className="temporary-hp-editor">
+                <input type="number" min="0" step="1" value={temporaryHp} onChange={event => setTemporaryHp(Math.max(0, Math.round(Number(event.target.value) || 0)))} onKeyDown={event => event.key === 'Enter' && setEditingTemporaryHp(false)} aria-label="Pontos de vida temporários" />
+                <span>PV Temp.</span>
+                <button type="button" onClick={() => setEditingTemporaryHp(false)} aria-label="Concluir edição de PV temporários">✓</button>
+              </div> : <div className="temporary-hp-editor">
+                <strong>{temporaryHp}</strong>
+                <span>PV Temp.</span>
+                <button type="button" onClick={() => setEditingTemporaryHp(true)} aria-label="Editar PV temporários">✎</button>
+              </div>}
+            </div>
+          </div>
+        </section>
+
+      <section className="armor-class-display" aria-label={`Classe de armadura ${effectiveAc}`}>
+          <div className="armor-emblem">
+            <div className="armor-symbol" aria-hidden="true" />
+            <strong>{effectiveAc}</strong>
+            <span>CA</span>
+          </div>
+        </section>
+
+        <section className="saving-throws-display" aria-label="Salvaguardas">
+          <div className="saving-throws-list">
+            {savingThrows.map(save => <div className="saving-throw-row" key={save.key}>
+              <span className="saving-throw-name">{save.label}</span>
+              <strong>{save.value >= 0 ? `+${save.value}` : save.value}</strong>
+              <span className={`save-proficiency ${save.proficiency}`} aria-label={save.proficiency === 'expert' ? 'Especialista' : save.proficiency === 'trained' ? 'Treinado' : 'Destreinado'}>
+                <span className="save-rank-pips">
+                  {proficiencyTierLabels.map(label => <i className="tier-dot" key={label} data-tier={label} title={label} tabIndex={0} role="img" aria-label={label} />)}
+                </span>
+              </span>
+            </div>)}
+          </div>
+        </section>
+
+        <section className="key-stats-display" aria-label="Estatísticas principais">
+          <div className="saving-throws-list">
+            <div className="saving-throw-row">
+              <span className="saving-throw-name">Percepção</span>
+              <strong>{effectivePerception >= 0 ? '+' : ''}{effectivePerception}</strong>
+              <span className="save-proficiency expert"><span className="save-rank-pips">{proficiencyTierLabels.map(label => <i className="tier-dot" key={label} data-tier={label} title={label} tabIndex={0} role="img" aria-label={label} />)}</span></span>
+            </div>
+            <div className="saving-throw-row">
+              <span className="saving-throw-name">CD de classe</span>
+              <strong>{effectiveClassDc}</strong>
+              <span className="save-proficiency trained"><span className="save-rank-pips">{proficiencyTierLabels.map(label => <i className="tier-dot" key={label} data-tier={label} title={label} tabIndex={0} role="img" aria-label={label} />)}</span></span>
+            </div>
+            <div className="saving-throw-row">
+              <span className="saving-throw-name">Velocidade</span>
+              <strong>{effectiveSpeed.toLocaleString('pt-PT')}{character.stats.speed.unit}</strong>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <section className="attributes-display tab-view-enter" aria-label="Atributos">
+        <h2 className="section-title">Atributos</h2>
+        <div className="attributes-list">
+          {character.attributes.map(attribute => <div className="attribute-item" key={attribute.key}>
+            <span>{attribute.label}</span>
+            <strong>{attribute.mod >= 0 ? `+${attribute.mod}` : attribute.mod}</strong>
+          </div>)}
+        </div>
+      </section>
+
+      <section className="skills-display tab-view-enter" aria-label="Perícias">
+        <h2 className="section-title">Perícias</h2>
+        <div className="skills-columns">
+          {skillColumns.map((skills, columnIndex) => <div className="skills-list" key={columnIndex}>
+            {skills.map(skill => <div className="skill-item" key={skill.key}>
+              <span className="skill-name">{skill.name}</span>
+              <span className="skill-attribute" title={`Atributo-chave: ${skillAttributes[skill.attr].name}`} aria-label={`Atributo-chave: ${skillAttributes[skill.attr].name}`}>{skillAttributes[skill.attr].short}</span>
+              {(() => { const mod = skill.mod - statPenalties[skill.attr]; return <strong>{mod >= 0 ? `+${mod}` : mod}</strong>; })()}
+              <span className={`skill-rank ${skill.proficiency}`} aria-label={skill.proficiency === 'trained' ? 'Treinado' : 'Destreinado'}>
+                {proficiencyTierLabels.map(label => <i className="tier-dot" key={label} data-tier={label} title={label} tabIndex={0} role="img" aria-label={label} />)}
+              </span>
+            </div>)}
+          </div>)}
+        </div>
+      </section>
+
+      <section className="proficiencies-display tab-view-enter" aria-label="Proficiências">
+        <h2 className="section-title">Proficiências</h2>
+        <div className="proficiency-groups">
+          <section className="proficiency-group" aria-label="Proficiências de armadura">
+            <h3>Armadura</h3>
+            {character.proficiencies.armor.map(item => <div className="proficiency-row" key={item.key}>
+              <span>{item.label}</span>
+              <span className={`proficiency-rank ${item.rank}`} aria-label={item.rank === 'trained' ? 'Treinado' : 'Destreinado'}>
+                {proficiencyTierLabels.map(label => <i className="tier-dot" key={label} data-tier={label} title={label} tabIndex={0} role="img" aria-label={label} />)}
+              </span>
+            </div>)}
+          </section>
+          <section className="proficiency-group" aria-label="Proficiências com armas">
+            <h3>Armas</h3>
+            {character.proficiencies.weapons.map(item => <div className="proficiency-row" key={item.key}>
+              <span>{item.label}</span>
+              <span className={`proficiency-rank ${item.rank}`} aria-label={item.rank === 'trained' ? 'Treinado' : 'Destreinado'}>
+                {proficiencyTierLabels.map(label => <i className="tier-dot" key={label} data-tier={label} title={label} tabIndex={0} role="img" aria-label={label} />)}
+              </span>
+            </div>)}
+          </section>
+        </div>
+      </section>
+      </>}
+
+      <section className="portrait-stage" aria-label="Retrato de Amiri">
+        <img className={`character-art character-art-normal${showRageArtwork ? '' : ' active'}`} src={character.artwork} alt={showRageArtwork ? '' : 'Amiri, bárbara humana com uma espada bastarda enorme'} aria-hidden={showRageArtwork} />
+        <img className={`character-art character-art-rage${showRageArtwork ? ' active' : ''}`} src={character.rageArtwork} onLoad={() => setRageArtworkLoaded(true)} alt={showRageArtwork ? 'Amiri em Fúria' : ''} aria-hidden={!showRageArtwork} />
+        <div className="portrait-shadow" aria-hidden="true" />
+      </section>
+
+      <FloatingSheetMenu onSelect={setSheetView} onReset={resetSheet} />
+    </main>
+
+    <aside className="rotate-message" role="status">
+      <span className="rotate-symbol" aria-hidden="true">↻</span>
+      <p>Vire o dispositivo para a horizontal</p>
+    </aside>
+  </>;
+}

@@ -1,0 +1,28 @@
+export const pf2eTraits = {
+  twoHand: {
+    label: 'Duas mãos (d12)',
+    original: 'Two-Hand d12',
+    description: 'Ao empunhar a arma com duas mãos, o dado de dano passa a d12.',
+  },
+  thrown: {
+    label: 'Arremesso 9 m',
+    original: 'Thrown 30 feet',
+    description: 'A arma pode ser arremessada até 9 m.',
+  },
+  agile: { label: 'Ágil', original: 'Agile', description: 'Reduz as penalidades por ataques múltiplos para –4 no segundo ataque e –8 nos seguintes.' },
+  finesse: { label: 'Acuidade', original: 'Finesse', description: 'Permite usar Destreza em vez de Força nas jogadas de ataque corpo a corpo.' },
+  nonlethal: { label: 'Não letal', original: 'Nonlethal', description: 'Os ataques não letais deixam uma criatura inconsciente em vez de a matar quando a reduzem a 0 PV.' },
+  unarmed: { label: 'Desarmado', original: 'Unarmed', description: 'Um ataque feito sem empunhar uma arma.' },
+  alchemical: { label: 'Alquímico', original: 'Alchemical', description: 'O item usa reagentes e propriedades alquímicas.' },
+  consumable: { label: 'Consumível', original: 'Consumable', description: 'O item é consumido quando ativado.' },
+  elixir: { label: 'Elixir', original: 'Elixir', description: 'Categoria especial de item alquímico, normalmente ingerido.' },
+  healing: { label: 'Cura', original: 'Healing', description: 'O item recupera pontos de vida ou restaura a saúde.' },
+  human: { label: 'Humano', original: 'Human', description: 'Talento de ancestralidade humana.' },
+  barbarian: { label: 'Bárbaro', original: 'Barbarian', description: 'Talento associado à classe de bárbaro.' },
+  flourish: { label: 'Floreio', original: 'Flourish', description: 'Técnica exigente; só é possível usar uma ação com este traço por rodada.' },
+  general: { label: 'Geral', original: 'General', description: 'Talento geral, disponível a qualquer personagem que cumpra os pré-requisitos.' },
+  skill: { label: 'Perícia', original: 'Skill', description: 'Talento que melhora uma perícia ou uma das suas ações.' },
+  concentrate: { label: 'Concentração', original: 'Concentrate', description: 'Uma ação que exige concentração mental significativa.' },
+  emotion: { label: 'Emoção', original: 'Emotion', description: 'Efeito mental com o traço emoção.' },
+  mental: { label: 'Mental', original: 'Mental', description: 'Efeito que afeta a mente da criatura.' },
+};
