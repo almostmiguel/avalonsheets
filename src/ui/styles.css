@@ -343,7 +343,7 @@ body { overflow: hidden; }
 .pf2e-action-glyph { display: inline-block; flex: 0 0 auto; color: var(--accent); font: normal 1.08cqw/1 'Pathfinder2eActions', sans-serif; vertical-align: middle; white-space: nowrap; }
 .action-categories { display: flex; flex-direction: column; gap: .48cqh; }
 .action-category { overflow: hidden; border: .052cqw solid var(--frame-soft); background: linear-gradient(145deg, color-mix(in srgb, var(--text) 4.5%, transparent), rgba(0, 0, 0, .22)); }
-.action-category > summary { display: flex; min-height: 3.6cqh; align-items: center; gap: .55cqw; padding: .35cqh .52cqw; color: var(--text); font: 1.02cqw/1 'Aaksaraan Nordvik', serif; cursor: pointer; list-style: none; }
+.action-category > summary { display: flex; min-height: 3.6cqh; align-items: center; gap: .55cqw; padding: .35cqh .52cqw; color: var(--text); font: 700 1.02cqw/1 'Bespoke Sans', sans-serif; cursor: pointer; list-style: none; }
 .action-category > summary::-webkit-details-marker { display: none; }
 .action-category > summary:hover, .action-category > summary:focus-visible { background: color-mix(in srgb, var(--accent) 8%, transparent); outline: none; }
 .action-expand-mark { display: grid; width: 1.05cqw; height: 1.05cqw; flex: 0 0 auto; place-items: center; border: .052cqw solid var(--frame-soft); color: var(--accent); font: 700 .78cqw/1 'Bespoke Sans', sans-serif; transition: transform 180ms ease, border-color 180ms ease, background 180ms ease; }
