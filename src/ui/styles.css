@@ -484,23 +484,26 @@ body { overflow: hidden; }
 }
 
 .details-view > .section-title { flex: 0 0 auto; margin: 0; }
-.details-grid { display: grid; min-height: 0; flex: 1; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; gap: .7cqw; padding: .12cqw .35cqw .35cqw 0; overflow-x: hidden; overflow-y: auto; scrollbar-color: var(--accent-soft) rgba(0, 0, 0, .22); scrollbar-width: thin; }
-.details-panel { min-width: 0; padding: .72cqw .82cqw; border: .052cqw solid var(--frame-soft); background: linear-gradient(145deg, color-mix(in srgb, var(--text) 5%, transparent), rgba(0, 0, 0, .25)); }
-.details-panel h3 { display: flex; align-items: center; gap: .45cqw; margin: 0 0 .55cqh; padding-bottom: .35cqh; border-bottom: .052cqw solid var(--frame-soft); color: var(--text); font: 1.04cqw/1 'Aaksaraan Nordvik', serif; text-transform: uppercase; }
-.details-panel dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .45cqw .8cqw; margin: 0; }
+.details-grid { display: grid; min-height: 0; flex: 1; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-auto-flow: row; align-content: start; gap: .72cqw; padding: .12cqw .35cqw .35cqw 0; overflow-x: hidden; overflow-y: auto; scrollbar-color: var(--accent-soft) rgba(0, 0, 0, .22); scrollbar-width: thin; }
+.details-panel { min-width: 0; padding: .85cqw 1cqw; border: .052cqw solid color-mix(in srgb, var(--frame-soft) 80%, transparent); background: linear-gradient(145deg, color-mix(in srgb, var(--text) 4%, transparent), rgba(0, 0, 0, .28)); }
+.details-panel h3 { display: flex; align-items: center; gap: .45cqw; margin: 0 0 .72cqh; padding-bottom: .42cqh; border-bottom: .052cqw solid color-mix(in srgb, var(--frame-soft) 75%, transparent); color: var(--text); font: 1.05cqw/1 'Aaksaraan Nordvik', serif; text-transform: uppercase; }
+.details-panel dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7cqh .8cqw; margin: 0; }
 .details-panel dl > div { min-width: 0; }
-.details-panel dt, .details-proficiencies strong { color: var(--frame); font-size: .68cqw; letter-spacing: .035cqw; text-transform: uppercase; }
-.details-panel dd { margin: .15cqh 0 0; overflow: hidden; color: var(--text); font-size: .85cqw; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
-.details-panel > p { margin: 0; color: var(--text); font-size: .86cqw; }
-.details-flavor { grid-column: 1 / -1; }
-.details-flavor > p { max-width: 105ch; font-size: .86cqw; line-height: 1.55; }
-.details-personal dl { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.details-personal dd { overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: anywhere; }
-.details-profile-list { grid-template-columns: 1fr; gap: .38cqh; }
-.details-profile-list dd { overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: anywhere; }
-.details-attributes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .45cqw; }
-.details-attributes > div { display: flex; justify-content: space-between; gap: .25cqw; padding: .3cqh .35cqw; border-bottom: .052cqw solid color-mix(in srgb, var(--text) 12%, transparent); color: var(--frame); font-size: .72cqw; }
-.details-attributes strong { color: var(--text); font: 1cqw/1 'Aaksaraan Nordvik', serif; }
-.details-proficiencies { display: grid; gap: .45cqh; }
-.details-proficiencies > div { display: grid; grid-template-columns: 5.2cqw minmax(0, 1fr); gap: .45cqw; }
-.details-proficiencies span { color: var(--text); font-size: .75cqw; }
+.details-panel dt { color: var(--frame); font-size: .68cqw; letter-spacing: .045cqw; text-transform: uppercase; }
+.details-panel dd { margin: .2cqh 0 0; color: var(--text); font-size: .83cqw; font-weight: 700; line-height: 1.35; }
+.details-flavor { position: relative; grid-column: 1 / -1; overflow: hidden; padding: 1.1cqw 1.25cqw 1.15cqw 1.4cqw; border: 0; border-left: .16cqw solid var(--accent); background: linear-gradient(105deg, color-mix(in srgb, var(--accent) 10%, rgba(0, 0, 0, .8)), rgba(0, 0, 0, .24) 72%); }
+.details-flavor::after { position: absolute; right: 1cqw; bottom: .55cqh; color: color-mix(in srgb, var(--text) 8%, transparent); content: '✦'; font: 5.2cqw/1 'Aaksaraan Nordvik', serif; pointer-events: none; }
+.details-flavor-heading { display: flex; align-items: center; gap: .5cqw; margin-bottom: .62cqh; color: var(--accent-soft); font: 1.14cqw/1 'Aaksaraan Nordvik', serif; letter-spacing: .055cqw; text-transform: uppercase; }
+.details-flavor-heading i { color: var(--accent); font: normal .7cqw/1 'Bespoke Sans', sans-serif; }
+.details-flavor > p { position: relative; z-index: 1; max-width: 80ch; margin: 0; color: var(--text); font-size: .96cqw; line-height: 1.58; }
+.details-meta-panel { min-height: 0; }
+.details-origin { grid-column: span 7; }
+.details-personal { grid-column: span 5; }
+.details-personal dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.details-personal dd, .details-origin dd { overflow-wrap: anywhere; }
+.details-culture { grid-column: 1 / -1; }
+.details-facts { display: grid; grid-template-columns: 1fr 1.25fr .6fr; gap: .55cqw; }
+.details-fact { min-width: 0; padding: .5cqh .55cqw .6cqh; border: .052cqw solid color-mix(in srgb, var(--frame-soft) 55%, transparent); background: color-mix(in srgb, var(--text) 3%, transparent); }
+.details-fact > span { display: block; margin-bottom: .4cqh; color: var(--frame); font-size: .67cqw; letter-spacing: .045cqw; text-transform: uppercase; }
+.details-fact > div { display: flex; flex-wrap: wrap; gap: .28cqw; }
+.details-fact b { padding: .24cqh .42cqw; border: .052cqw solid color-mix(in srgb, var(--accent) 35%, transparent); background: color-mix(in srgb, var(--accent) 9%, transparent); color: var(--text); font-size: .78cqw; font-weight: 700; }

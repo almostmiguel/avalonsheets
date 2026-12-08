@@ -493,45 +493,36 @@ function ConditionsView({ activeConditions, automaticConditions, currentHp, deat
 }
 
 function DetailsView() {
-  const identity = [
-    ['Ancestralidade', character.ancestry], ['Heran\u00e7a', character.heritageLabel],
-    ['Classe', character.classLabel], ['Instinto', character.subclassLabel],
-    ['Antecedente', character.backgroundLabel], ['N\u00edvel', character.level],
+  const personalDetails = [
+    ['Idade', character.details.age], ['Altura', character.details.height], ['Peso', character.details.weight],
+    ['Género', character.details.gender], ['Pronomes', character.details.pronouns],
+  ];
+  const originDetails = [
+    ['Facção', character.details.faction], ['Etnia', character.details.ethnicity],
+    ['Nacionalidade', character.details.nationality], ['Terra natal', character.details.homeland],
   ];
   return <section className="details-view tab-view-enter" aria-label="Detalhes da personagem">
     <h2 className="section-title">Detalhes</h2>
     <div className="details-grid">
       <section className="details-panel details-flavor">
-        <h3>História</h3>
+        <div className="details-flavor-heading"><span>História</span><i aria-hidden="true">✦</i></div>
         <p>{character.details.flavor}</p>
       </section>
-      <section className="details-panel">
-        <h3>Identidade</h3>
-        <dl>{identity.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+      <section className="details-panel details-meta-panel details-origin">
+        <h3>Origem</h3>
+        <dl>{originDetails.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
       </section>
-      <section className="details-panel details-personal">
+      <section className="details-panel details-meta-panel details-personal">
         <h3>Dados pessoais</h3>
-        <dl>{[
-          ['Idade', character.details.age], ['Altura', character.details.height], ['Peso', character.details.weight],
-          ['Gênero', character.details.gender], ['Pronomes', character.details.pronouns], ['Facção', character.details.faction],
-          ['Etnia', character.details.ethnicity], ['Nacionalidade', character.details.nationality], ['Terra natal', character.details.homeland],
-        ].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+        <dl>{personalDetails.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
       </section>
-      <section className="details-panel">
-        <h3>Atributos</h3>
-        <div className="details-attributes">{character.attributes.map(attribute => <div key={attribute.key}><span>{attribute.label}</span><strong>{attribute.mod >= 0 ? '+' : ''}{attribute.mod}</strong></div>)}</div>
-      </section>
-      <section className="details-panel">
-        <h3>Idiomas, traços e tamanho</h3>
-        <dl className="details-profile-list">
-          <div><dt>Idiomas</dt><dd>{character.languages.join(', ')}</dd></div>
-          <div><dt>Traços</dt><dd>{character.details.traits.join(', ')}</dd></div>
-          <div><dt>Tamanho</dt><dd>{character.details.size}</dd></div>
-        </dl>
-      </section>
-      <section className="details-panel">
-        <h3>Profici&#234;ncias</h3>
-        <div className="details-proficiencies"><div><strong>Armadura</strong><span>{character.proficiencies.armor.filter(item => item.rank !== 'untrained').map(item => item.label).join(', ')}</span></div><div><strong>Armas</strong><span>{character.proficiencies.weapons.filter(item => item.rank !== 'untrained').map(item => item.label).join(', ')}</span></div></div>
+      <section className="details-panel details-culture">
+        <h3>Línguas e características</h3>
+        <div className="details-facts">
+          <div className="details-fact"><span>Idiomas</span><div>{character.languages.map(language => <b key={language}>{language}</b>)}</div></div>
+          <div className="details-fact"><span>Traços</span><div>{character.details.traits.map(trait => <b key={trait}>{trait}</b>)}</div></div>
+          <div className="details-fact"><span>Tamanho</span><div><b>{character.details.size}</b></div></div>
+        </div>
       </section>
     </div>
   </section>;
