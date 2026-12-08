@@ -531,6 +531,100 @@ function DetailsView() {
     </div>
   </section>;
 }
+
+const defaultNotePages = [{ id: 'notes-main', title: 'Notas', content: '' }];
+const noteAllowedTags = new Set(['P', 'DIV', 'BR', 'STRONG', 'B', 'EM', 'I', 'U', 'UL', 'OL', 'LI', 'H1', 'H2', 'H3', 'BLOCKQUOTE', 'PRE', 'CODE']);
+
+function sanitizeNotesHtml(value = '') {
+  if (typeof DOMParser === 'undefined') return '';
+  const parsed = new DOMParser().parseFromString(String(value), 'text/html');
+  const cleanNode = node => {
+    if (node.nodeType === Node.TEXT_NODE) return document.createTextNode(node.textContent ?? '');
+    if (node.nodeType !== Node.ELEMENT_NODE) return document.createDocumentFragment();
+    const fragment = document.createDocumentFragment();
+    if (!noteAllowedTags.has(node.tagName)) {
+      [...node.childNodes].forEach(child => fragment.append(cleanNode(child)));
+      return fragment;
+    }
+    const clean = document.createElement(node.tagName.toLowerCase());
+    if (['P', 'DIV', 'H1', 'H2', 'H3', 'BLOCKQUOTE'].includes(node.tagName)) {
+      const align = node.style?.textAlign;
+      if (['left', 'center', 'right', 'justify'].includes(align)) clean.style.textAlign = align;
+    }
+    [...node.childNodes].forEach(child => clean.append(cleanNode(child)));
+    return clean;
+  };
+  const container = document.createElement('div');
+  [...parsed.body.childNodes].forEach(child => container.append(cleanNode(child)));
+  return container.innerHTML;
+}
+
+function NotesView({ pages, activePageId, onSelectPage, onCreatePage, onRenamePage, onEditPage, onReorderPages, onDeletePage }) {
+  const editorRef = useRef(null);
+  const draggedPageId = useRef(null);
+  const activePage = pages.find(page => page.id === activePageId) ?? pages[0];
+
+  useLayoutEffect(() => {
+    if (editorRef.current && activePage) editorRef.current.innerHTML = sanitizeNotesHtml(activePage.content);
+  }, [activePage?.id]);
+
+  function applyFormat(command, value = null) {
+    if (!editorRef.current) return;
+    editorRef.current.focus();
+    document.execCommand(command, false, value);
+    onEditPage(activePage.id, sanitizeNotesHtml(editorRef.current.innerHTML));
+  }
+
+  function toolbarButton(label, command, content, className = '', value = null) {
+    return <button type="button" className={`notes-toolbar-button${className ? ` ${className}` : ''}`} aria-label={label} title={label} onMouseDown={event => event.preventDefault()} onClick={() => applyFormat(command, value)}>{content}</button>;
+  }
+
+  return <section className="notes-view tab-view-enter" aria-label="Notas da personagem">
+    <h2 className="section-title">Notas</h2>
+    <div className="notes-layout">
+      <aside className="notes-sidebar" aria-label="Páginas de notas">
+        <div className="notes-page-list">
+          {pages.map(page => <button type="button" key={page.id} className={`notes-page-tab${page.id === activePage?.id ? ' active' : ''}`} onClick={() => onSelectPage(page.id)} draggable onDragStart={event => { draggedPageId.current = page.id; event.dataTransfer.effectAllowed = 'move'; event.dataTransfer.setData('text/plain', page.id); }} onDragOver={event => event.preventDefault()} onDrop={event => { event.preventDefault(); const from = draggedPageId.current ?? event.dataTransfer.getData('text/plain'); if (from && from !== page.id) onReorderPages(from, page.id); draggedPageId.current = null; }} onDragEnd={() => { draggedPageId.current = null; }}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v16H6zM9 8h6M9 12h6M9 16h4" /></svg>
+            <span>{page.title || 'Sem título'}</span>
+          </button>)}
+        </div>
+        <button type="button" className="notes-add-page" onClick={onCreatePage}><span aria-hidden="true">＋</span> Adicionar página</button>
+      </aside>
+      {activePage && <div className="notes-editor-pane">
+        <div className="notes-toolbar" role="toolbar" aria-label="Formatação do texto">
+          {toolbarButton('Limpar formatação', 'removeFormat', '✥')}
+          {toolbarButton('Anular', 'undo', '↶')}
+          {toolbarButton('Refazer', 'redo', '↷')}
+          <span className="notes-toolbar-divider" />
+          {toolbarButton('Negrito', 'bold', <strong>B</strong>)}
+          {toolbarButton('Itálico', 'italic', <em>I</em>)}
+          {toolbarButton('Sublinhado', 'underline', <u>U</u>)}
+          <span className="notes-toolbar-divider" />
+          {toolbarButton('Título', 'formatBlock', 'H2', 'notes-format-heading', 'H2')}
+          {toolbarButton('Subtítulo', 'formatBlock', 'H3', 'notes-format-subheading', 'H3')}
+          <span className="notes-toolbar-divider" />
+          {toolbarButton('Lista com pontos', 'insertUnorderedList', '☷')}
+          {toolbarButton('Lista numerada', 'insertOrderedList', '≡')}
+          {toolbarButton('Citação', 'formatBlock', '❝', 'notes-format-quote', 'BLOCKQUOTE')}
+          <span className="notes-toolbar-divider" />
+          {toolbarButton('Alinhar à esquerda', 'justifyLeft', '☰')}
+          {toolbarButton('Centrar texto', 'justifyCenter', '☷')}
+          {toolbarButton('Alinhar à direita', 'justifyRight', '☰')}
+          <span className="notes-toolbar-spacer" />
+          <button type="button" className="notes-toolbar-button notes-delete-page" aria-label="Apagar página" title="Apagar página" disabled={pages.length <= 1} onClick={() => onDeletePage(activePage.id)}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5" /></svg>
+          </button>
+        </div>
+        <input className="notes-page-title" value={activePage.title} aria-label="Título da página" onChange={event => onRenamePage(activePage.id, event.target.value)} />
+        <div className="notes-paper-scroll">
+          <div ref={editorRef} className="notes-paper" contentEditable suppressContentEditableWarning role="textbox" aria-label="Conteúdo da página" aria-multiline="true" data-placeholder="Escreve aqui as tuas notas…" onInput={event => onEditPage(activePage.id, sanitizeNotesHtml(event.currentTarget.innerHTML))} onPaste={event => { event.preventDefault(); document.execCommand('insertText', false, event.clipboardData.getData('text/plain')); onEditPage(activePage.id, sanitizeNotesHtml(editorRef.current?.innerHTML)); }} />
+        </div>
+      </div>}
+    </div>
+  </section>;
+}
+
 function conditionValue(conditionState, id) {
   return Math.max(0, Number(conditionState[id]) || 0);
 }
@@ -584,8 +678,8 @@ function FloatingSheetMenu({ onSelect, onReset }) {
     { key: 'inventario', label: 'Invent\u00e1rio', icon: <><path d="m4 7 8-4 8 4v10l-8 4-8-4z" /><path d="m4 7 8 4 8-4M12 11v10M8 5l8 4" /></> },
     { key: 'talentos', label: 'Talentos', icon: <><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z" /><path d="m19 15 1.1 2.9L23 19l-2.9 1.1L19 23l-1.1-2.9L15 19l2.9-1.1L19 15Z" /></> },
     { key: 'detalhes', label: 'Detalhes', icon: <><path d="M5 4h13a2 2 0 0 1 2 2v14H7a3 3 0 0 1-3-3V6a2 2 0 0 1 2-2Z" /><path d="M4 17a3 3 0 0 1 3-3h13M8 8h8M8 11h6" /></> },
-    { key: 'notas', label: 'Notas', icon: <><path d="M5 3h10l4 4v14H5z" /><path d="M15 3v5h5M8 12h8M8 16h6" /></> },
     { key: 'condicoes', label: 'Condi\u00e7\u00f5es', icon: <><path d="M12 3 20 6v5c0 5-3.5 8-8 10-4.5-2-8-5-8-10V6l8-3Z" /><path d="M12 8v8M8 12h8" /></> },
+    { key: 'notas', label: 'Notas', icon: <><path d="M5 3h10l4 4v14H5z" /><path d="M15 3v5h5M8 12h8M8 16h6" /></> },
   ];
 
   return <nav id="sheet-navigation" className={`floating-sheet-menu${isCollapsed ? ' collapsed' : ''}`} aria-label="Menu da ficha">
@@ -593,17 +687,20 @@ function FloatingSheetMenu({ onSelect, onReset }) {
       {item.key === 'condicoes' && <span className="floating-menu-divider condition-menu-divider" aria-hidden="true" />}
       <button type="button" className={`floating-menu-item${activeItem === item.key ? ' active' : ''}${isCollapsed && !['sumario', 'condicoes'].includes(item.key) ? ' hidden' : ''}`} aria-label={item.label} title={item.label} aria-hidden={isCollapsed && !['sumario', 'condicoes'].includes(item.key)} aria-pressed={activeItem === item.key} aria-expanded={item.key === 'sumario' ? !isCollapsed : undefined} aria-controls={item.key === 'sumario' ? 'sheet-navigation' : undefined} tabIndex={isCollapsed && !['sumario', 'condicoes'].includes(item.key) ? -1 : 0} onClick={() => {
       if (item.key === 'sumario') {
-        onSelect?.('sumario');
-        if (isCollapsed) {
+        if (isCollapsed && activeItem === 'sumario') {
           setIsCollapsed(false);
+        } else if (isCollapsed) {
           setActiveItem('sumario');
+          onSelect?.('sumario');
         } else if (activeItem === 'sumario') {
           setIsCollapsed(true);
         } else {
           setActiveItem('sumario');
+          onSelect?.('sumario');
         }
       } else {
         setActiveItem(item.key);
+        setIsCollapsed(true);
         onSelect?.(item.key);
       }
     }}>
@@ -623,6 +720,10 @@ function readSavedSheet(id) {
   try {
     const saved = JSON.parse(window.localStorage.getItem(sheetStorageKey(id)) ?? 'null');
     if (!saved || typeof saved !== 'object') return {};
+    const restoredPages = Array.isArray(saved.notePages)
+      ? saved.notePages.filter(page => page && typeof page.id === 'string').map(page => ({ id: page.id, title: typeof page.title === 'string' ? page.title : 'Sem título', content: sanitizeNotesHtml(page.content) }))
+      : [];
+    const notePages = restoredPages.length ? restoredPages : defaultNotePages;
     return {
       ...(saved.inventory && Array.isArray(saved.inventory.worn) && Array.isArray(saved.inventory.stowed) && Array.isArray(saved.inventory.wealth) ? { inventory: saved.inventory } : {}),
       ...(saved.equippedItems && typeof saved.equippedItems === 'object' ? { equippedItems: saved.equippedItems } : {}),
@@ -633,6 +734,8 @@ function readSavedSheet(id) {
       ...(Array.isArray(saved.heroPoints) && saved.heroPoints.length === 3 ? { heroPoints: saved.heroPoints.map(Boolean) } : {}),
       ...(typeof saved.isRaging === 'boolean' ? { isRaging: saved.isRaging } : {}),
       ...(typeof saved.isTwoHanded === 'boolean' ? { isTwoHanded: saved.isTwoHanded } : {}),
+      notePages,
+      activeNotePageId: notePages.some(page => page.id === saved.activeNotePageId) ? saved.activeNotePageId : notePages[0].id,
     };
   } catch {
     return {};
@@ -656,6 +759,8 @@ export default function App() {
   const [editingTemporaryHp, setEditingTemporaryHp] = useState(false);
   const [heroPoints, setHeroPoints] = useState(() => savedInitial.heroPoints ?? [true, false, false]);
   const [sheetView, setSheetView] = useState('sumario');
+  const [notePages, setNotePages] = useState(() => savedInitial.notePages ?? defaultNotePages);
+  const [activeNotePageId, setActiveNotePageId] = useState(() => savedInitial.activeNotePageId ?? savedInitial.notePages?.[0]?.id ?? defaultNotePages[0].id);
   const [isRaging, setIsRaging] = useState(() => savedInitial.isRaging ?? false);
   const [isTwoHanded, setIsTwoHanded] = useState(() => savedInitial.isTwoHanded ?? false);
   const [rageArtworkLoaded, setRageArtworkLoaded] = useState(false);
@@ -763,11 +868,11 @@ export default function App() {
 
   useEffect(() => {
     try {
-      window.localStorage.setItem(sheetStorageKey(character.id), JSON.stringify({ inventory, equippedItems, activeConditions, currentHp, stableAtZero, temporaryHp, heroPoints, isRaging, isTwoHanded }));
+      window.localStorage.setItem(sheetStorageKey(character.id), JSON.stringify({ inventory, equippedItems, activeConditions, currentHp, stableAtZero, temporaryHp, heroPoints, isRaging, isTwoHanded, notePages, activeNotePageId }));
     } catch (error) {
       console.warn('Não foi possível guardar o estado da ficha neste navegador.', error);
     }
-  }, [inventory, equippedItems, activeConditions, currentHp, stableAtZero, temporaryHp, heroPoints, isRaging, isTwoHanded]);
+  }, [inventory, equippedItems, activeConditions, currentHp, stableAtZero, temporaryHp, heroPoints, isRaging, isTwoHanded, notePages, activeNotePageId]);
 
   useEffect(() => {
     setCurrentHp(current => Math.min(current, maxHp));
@@ -884,6 +989,42 @@ export default function App() {
     setIsRaging(!isRaging);
   }
 
+  function createNotePage() {
+    const id = typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `note-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    const page = { id, title: `Nova página ${notePages.length + 1}`, content: '' };
+    setNotePages(current => [...current, page]);
+    setActiveNotePageId(id);
+  }
+
+  function renameNotePage(id, title) {
+    setNotePages(current => current.map(page => page.id === id ? { ...page, title } : page));
+  }
+
+  function editNotePage(id, content) {
+    setNotePages(current => current.map(page => page.id === id ? { ...page, content: sanitizeNotesHtml(content) } : page));
+  }
+
+  function reorderNotePages(fromId, toId) {
+    setNotePages(current => {
+      const fromIndex = current.findIndex(page => page.id === fromId);
+      const toIndex = current.findIndex(page => page.id === toId);
+      if (fromIndex < 0 || toIndex < 0 || fromIndex === toIndex) return current;
+      const reordered = [...current];
+      const [moved] = reordered.splice(fromIndex, 1);
+      reordered.splice(toIndex, 0, moved);
+      return reordered;
+    });
+  }
+
+  function deleteNotePage(id) {
+    if (notePages.length <= 1) return;
+    if (!window.confirm('Apagar esta página de notas?')) return;
+    const index = notePages.findIndex(page => page.id === id);
+    const remaining = notePages.filter(page => page.id !== id);
+    setNotePages(remaining);
+    if (activeNotePageId === id) setActiveNotePageId(remaining[Math.max(0, index - 1)].id);
+  }
+
   function resetSheet() {
     if (!window.confirm('Repor a ficha da Amiri aos valores predefinidos? As alterações guardadas neste navegador serão apagadas.')) return false;
     setInventory(character.inventory);
@@ -895,6 +1036,8 @@ export default function App() {
     setHeroPoints([true, false, false]);
     setIsRaging(false);
     setIsTwoHanded(false);
+    setNotePages(defaultNotePages);
+    setActiveNotePageId(defaultNotePages[0].id);
     setEditingHp(false);
     setEditingTemporaryHp(false);
     setSheetView('sumario');
@@ -935,7 +1078,7 @@ export default function App() {
         </div>
       </header>
 
-      {sheetView === 'acoes' ? <ActionsView isRaging={isRaging} toggleRage={toggleRage} isTwoHanded={isTwoHanded} setIsTwoHanded={setIsTwoHanded} inventory={inventory} equippedItems={equippedItems} attackPenalties={statPenalties} attackCircumstancePenalty={conditionAttackCircumstancePenalty(conditionLevels)} strengthDamagePenalty={conditionValue(conditionLevels, 'enfeebled')} /> : sheetView === 'talentos' ? <TalentsView /> : sheetView === 'inventario' ? <InventoryView inventory={inventory} equippedItems={equippedItems} onMoveItem={moveInventoryItem} onToggleEquipped={toggleEquippedItem} /> : sheetView === 'condicoes' ? <ConditionsView activeConditions={activeConditions} automaticConditions={automaticConditions} currentHp={currentHp} deathThreshold={deathThreshold} onSetCondition={setCondition} /> : sheetView === 'detalhes' ? <DetailsView /> : <>
+      {sheetView === 'acoes' ? <ActionsView isRaging={isRaging} toggleRage={toggleRage} isTwoHanded={isTwoHanded} setIsTwoHanded={setIsTwoHanded} inventory={inventory} equippedItems={equippedItems} attackPenalties={statPenalties} attackCircumstancePenalty={conditionAttackCircumstancePenalty(conditionLevels)} strengthDamagePenalty={conditionValue(conditionLevels, 'enfeebled')} /> : sheetView === 'talentos' ? <TalentsView /> : sheetView === 'inventario' ? <InventoryView inventory={inventory} equippedItems={equippedItems} onMoveItem={moveInventoryItem} onToggleEquipped={toggleEquippedItem} /> : sheetView === 'condicoes' ? <ConditionsView activeConditions={activeConditions} automaticConditions={automaticConditions} currentHp={currentHp} deathThreshold={deathThreshold} onSetCondition={setCondition} /> : sheetView === 'detalhes' ? <DetailsView /> : sheetView === 'notas' ? <NotesView pages={notePages} activePageId={activeNotePageId} onSelectPage={setActiveNotePageId} onCreatePage={createNotePage} onRenamePage={renameNotePage} onEditPage={editNotePage} onReorderPages={reorderNotePages} onDeletePage={deleteNotePage} /> : <>
       <h2 className="vitals-heading section-title tab-view-enter">Defesas</h2>
       <div className="vitals-cluster tab-view-enter">
         <section className="defenses-display" aria-label="Resistências e imunidades">
