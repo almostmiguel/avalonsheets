@@ -1,24 +1,31 @@
-# Crônicas — ficha de Amiri
+﻿# Crônicas — ficha de Amiri
 
-Protótipo visual para a ficha de Amiri, bárbara icônica de nível 1. Esta etapa se concentra no enquadramento imersivo da página e no cabeçalho com nome, classe, antecedente e nível. Os painéis de estatísticas e controles de sessão estão temporariamente fora da tela.
+Ficha digital interativa da Amiri, bárbara humana de nível 1 de Pathfinder 2e Remastered. Inclui defesas, atributos, perícias, proficiências, condições, ações, talentos e inventário, com estado editável guardado no navegador.
 
-## Executar
+## Executar localmente
 
-Requer Node.js. Na pasta do projeto:
+Requer Node.js:
 
 ```sh
-npm install
+npm ci
 npm run dev
 ```
 
-Para criar uma compilação de produção, use `npm run build`.
+Para gerar uma versão de produção, execute `npm run build`. A versão compilada fica em `dist/`.
+
+## Publicação
+
+O site é publicado no GitHub Pages através do workflow em `.github/workflows/deploy-pages.yml`. Cada push à branch `main` compila e publica a aplicação.
+
+Na primeira publicação, confirme em **Settings → Pages** que a origem está definida como **GitHub Actions**. O site ficará disponível em:
+
+<https://almostmiguel.github.io/avalonsheets/>
 
 ## Arquivos principais
 
-- `src/data/characters.js` guarda os dados de identidade e tema apresentados no cabeçalho.
-- `src/ui/App.jsx` monta o quadro e os campos de identidade.
-- `src/ui/styles.css` define a moldura, profundidade, tipografia e adaptação a telas estreitas.
-- `20190306-Amiri-Photoroom(1).png` é a arte central usada pela ficha.
-- `Pregens-Amiri-Lvl1.pdf` é a referência do personagem.
-
-O motor de regras e o catálogo de condições ainda estão no projeto, mas esta versão focada no cabeçalho não os apresenta na interface.
+- `src/data/characters.js`: personagem, estatísticas e inventário.
+- `src/data/conditions.js`: catálogo de condições.
+- `src/data/actions.js` e `src/data/traits.js`: ações e traços.
+- `src/engine/rules.js`: regras e modificadores.
+- `src/ui/App.jsx` e `src/ui/styles.css`: interface e estilos.
+- `vite.config.js`: caminho base usado pelo GitHub Pages.
