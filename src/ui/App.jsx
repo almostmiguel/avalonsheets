@@ -568,17 +568,19 @@ function FloatingSheetMenu({ onSelect, onReset }) {
   const [activeItem, setActiveItem] = useState('sumario');
   const [isCollapsed, setIsCollapsed] = useState(false);
   const items = [
-    { key: 'condicoes', label: 'Condi\u00e7\u00f5es', icon: <><path d="M12 3 20 6v5c0 5-3.5 8-8 10-4.5-2-8-5-8-10V6l8-3Z" /><path d="M12 8v8M8 12h8" /></> },
     { key: 'sumario', label: 'Sum\u00e1rio', icon: <><path d="M9 6h11M9 12h11M9 18h11" /><path d="M4 6h.01M4 12h.01M4 18h.01" /></> },
     { key: 'acoes', label: 'A\u00e7\u00f5es', icon: <><path d="m14.5 17.5 3 3L22 16l-3-3" /><path d="m8.5 15.5 7-7" /><path d="m11 7 6-6 2 2-6 6" /><path d="m5 17 2 2 6-6" /><path d="m4 8 4 4M5 5l4 4" /></> },
     { key: 'inventario', label: 'Invent\u00e1rio', icon: <><path d="m4 7 8-4 8 4v10l-8 4-8-4z" /><path d="m4 7 8 4 8-4M12 11v10M8 5l8 4" /></> },
     { key: 'talentos', label: 'Talentos', icon: <><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z" /><path d="m19 15 1.1 2.9L23 19l-2.9 1.1L19 23l-1.1-2.9L15 19l2.9-1.1L19 15Z" /></> },
     { key: 'detalhes', label: 'Detalhes', icon: <><path d="M5 4h13a2 2 0 0 1 2 2v14H7a3 3 0 0 1-3-3V6a2 2 0 0 1 2-2Z" /><path d="M4 17a3 3 0 0 1 3-3h13M8 8h8M8 11h6" /></> },
     { key: 'notas', label: 'Notas', icon: <><path d="M5 3h10l4 4v14H5z" /><path d="M15 3v5h5M8 12h8M8 16h6" /></> },
+    { key: 'condicoes', label: 'Condi\u00e7\u00f5es', icon: <><path d="M12 3 20 6v5c0 5-3.5 8-8 10-4.5-2-8-5-8-10V6l8-3Z" /><path d="M12 8v8M8 12h8" /></> },
   ];
 
   return <nav id="sheet-navigation" className={`floating-sheet-menu${isCollapsed ? ' collapsed' : ''}`} aria-label="Menu da ficha">
-    {items.map(item => <button type="button" className={`floating-menu-item${activeItem === item.key ? ' active' : ''}${isCollapsed && item.key !== 'sumario' ? ' hidden' : ''}`} key={item.key} aria-label={item.label} title={item.label} aria-hidden={isCollapsed && item.key !== 'sumario'} aria-pressed={activeItem === item.key} aria-expanded={item.key === 'sumario' ? !isCollapsed : undefined} aria-controls={item.key === 'sumario' ? 'sheet-navigation' : undefined} tabIndex={isCollapsed && item.key !== 'sumario' ? -1 : 0} onClick={() => {
+    {items.map(item => <React.Fragment key={item.key}>
+      {item.key === 'condicoes' && <span className="floating-menu-divider condition-menu-divider" aria-hidden="true" />}
+      <button type="button" className={`floating-menu-item${activeItem === item.key ? ' active' : ''}${isCollapsed && item.key !== 'sumario' ? ' hidden' : ''}`} aria-label={item.label} title={item.label} aria-hidden={isCollapsed && item.key !== 'sumario'} aria-pressed={activeItem === item.key} aria-expanded={item.key === 'sumario' ? !isCollapsed : undefined} aria-controls={item.key === 'sumario' ? 'sheet-navigation' : undefined} tabIndex={isCollapsed && item.key !== 'sumario' ? -1 : 0} onClick={() => {
       if (item.key === 'sumario') {
         onSelect?.('sumario');
         if (isCollapsed) {
@@ -595,7 +597,8 @@ function FloatingSheetMenu({ onSelect, onReset }) {
       }
     }}>
       <svg viewBox="0 0 24 24" aria-hidden="true">{item.icon}</svg>
-    </button>)}
+      </button>
+    </React.Fragment>)}
     <span className="floating-menu-divider" aria-hidden="true" />
     <button type="button" className="floating-menu-item reset-sheet-button" aria-label="Repor ficha predefinida" title="Repor ficha predefinida" onClick={() => { if (onReset?.()) { setActiveItem('sumario'); setIsCollapsed(false); } }}>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2.64 6.36" /><path d="M3 4v7h7" /></svg>
