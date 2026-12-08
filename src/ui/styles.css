@@ -476,12 +476,20 @@ body { overflow: hidden; }
 }
 
 .rotate-message { display: none; }
+html:fullscreen, html:fullscreen body, html:fullscreen #root { width: 100%; height: 100%; }
 @media (orientation: portrait) {
   .immersive-sheet { display: none; }
   .rotate-message { position: fixed; z-index: 20; inset: 0; display: grid; align-content: center; justify-items: center; gap: 1.5rem; padding: 2rem; color: var(--text); background: radial-gradient(ellipse at center, var(--page-glow), var(--page-deep) 75%); text-align: center; }
   .rotate-message p { max-width: 18ch; margin: 0; font-size: clamp(1.25rem, 5vw, 2rem); }
   .rotate-symbol { color: var(--accent); font: 4rem/1 'Aaksaraan Nordvik', serif; }
 }
+@media (orientation: landscape) and (max-width: 1024px) and (pointer: coarse) {
+  .immersive-sheet { top: env(safe-area-inset-top, 0px); left: env(safe-area-inset-left, 0px); width: calc(100vw - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)); height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); aspect-ratio: auto; transform: none; }
+}
+.fullscreen-prompt { position: fixed; z-index: 30; top: max(12px, env(safe-area-inset-top, 0px)); right: max(12px, env(safe-area-inset-right, 0px)); display: grid; justify-items: end; gap: 8px; max-width: min(440px, 72vw); padding: 10px; border: 1px solid var(--frame-soft); background: color-mix(in srgb, var(--page-deep) 94%, transparent); box-shadow: 0 8px 26px rgba(0, 0, 0, .55); backdrop-filter: blur(12px); }
+.fullscreen-prompt p { margin: 0; color: var(--text); font: 600 13px/1.35 'Bespoke Sans', sans-serif; text-align: right; }
+.fullscreen-prompt button { min-height: 36px; padding: 7px 12px; border: 1px solid var(--accent-soft); color: var(--text); background: color-mix(in srgb, var(--accent) 15%, var(--page-deep)); font: 700 13px/1 'Bespoke Sans', sans-serif; cursor: pointer; }
+.fullscreen-prompt button:hover, .fullscreen-prompt button:focus-visible { border-color: var(--accent); color: var(--accent); outline: none; }
 
 .details-view > .section-title { flex: 0 0 auto; margin: 0; }
 .details-grid { display: grid; min-height: 0; flex: 1; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-auto-flow: row; align-content: start; gap: .72cqw; padding: .12cqw .35cqw .35cqw 0; overflow-x: hidden; overflow-y: auto; scrollbar-color: var(--accent-soft) rgba(0, 0, 0, .22); scrollbar-width: thin; }

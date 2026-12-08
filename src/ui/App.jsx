@@ -641,6 +641,8 @@ function readSavedSheet(id) {
 
 export default function App() {
   const sheetRef = useRef(null);
+  const [fullscreenPrompt, setFullscreenPrompt] = useState(false);
+  const [fullscreenMessage, setFullscreenMessage] = useState('');
   const skillSplit = Math.ceil(character.skills.length / 2);
   const skillColumns = [character.skills.slice(0, skillSplit), character.skills.slice(skillSplit)];
   const [savedInitial] = useState(() => readSavedSheet(character.id));
@@ -708,6 +710,56 @@ export default function App() {
   const temporaryHpRatio = Math.min(temporaryHp / maxHp, 1);
   const heartGlow = temporaryHp > 0 ? 0.12 + temporaryHpRatio * 0.48 : 0;
   const showRageArtwork = isRaging && rageArtworkLoaded;
+
+  useEffect(() => {
+    const mobileLandscape = window.matchMedia('(orientation: landscape) and (pointer: coarse) and (max-width: 1024px)');
+    const syncFullscreenPrompt = () => {
+      const shouldPrompt = mobileLandscape.matches && !document.fullscreenElement;
+      setFullscreenPrompt(shouldPrompt);
+      if (!shouldPrompt) setFullscreenMessage('');
+    };
+    const requestFullscreen = () => {
+      if (!mobileLandscape.matches || document.fullscreenElement) return;
+      const root = document.documentElement;
+      if (typeof root.requestFullscreen !== 'function') {
+        setFullscreenPrompt(true);
+        setFullscreenMessage('Este navegador não permite colocar a ficha em ecrã inteiro.');
+        return;
+      }
+      root.requestFullscreen().then(() => {
+        setFullscreenPrompt(false);
+        setFullscreenMessage('');
+      }).catch(() => {
+        setFullscreenPrompt(true);
+        setFullscreenMessage('O navegador bloqueou a ativação automática. Toque para entrar em ecrã inteiro.');
+      });
+    };
+    const onOrientationChange = () => {
+      syncFullscreenPrompt();
+      requestFullscreen();
+    };
+    window.addEventListener('orientationchange', onOrientationChange);
+    mobileLandscape.addEventListener?.('change', syncFullscreenPrompt);
+    document.addEventListener('fullscreenchange', syncFullscreenPrompt);
+    syncFullscreenPrompt();
+    return () => {
+      window.removeEventListener('orientationchange', onOrientationChange);
+      mobileLandscape.removeEventListener?.('change', syncFullscreenPrompt);
+      document.removeEventListener('fullscreenchange', syncFullscreenPrompt);
+    };
+  }, []);
+
+  function enterFullscreen() {
+    const root = document.documentElement;
+    if (typeof root.requestFullscreen !== 'function') {
+      setFullscreenMessage('Este navegador não permite colocar a ficha em ecrã inteiro.');
+      return;
+    }
+    root.requestFullscreen().then(() => {
+      setFullscreenPrompt(false);
+      setFullscreenMessage('');
+    }).catch(() => setFullscreenMessage('Não foi possível ativar o ecrã inteiro neste navegador.'));
+  }
 
   useEffect(() => {
     try {
@@ -1029,5 +1081,9 @@ export default function App() {
       <span className="rotate-symbol" aria-hidden="true">↻</span>
       <p>Vire o dispositivo para a horizontal</p>
     </aside>
+    {fullscreenPrompt && <aside className="fullscreen-prompt" role="status">
+      {fullscreenMessage && <p>{fullscreenMessage}</p>}
+      {!fullscreenMessage.startsWith('Este navegador não permite') && <button type="button" onClick={enterFullscreen}>Entrar em ecrã inteiro</button>}
+    </aside>}
   </>;
 }
