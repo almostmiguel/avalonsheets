@@ -10,6 +10,10 @@ const character = characters.amiri;
 const palette = characterPalettes[character.palette];
 const ragePalette = characterPalettes[`${character.palette}Rage`];
 const proficiencyTierLabels = ['Treinado', 'Especialista', 'Mestre', 'Lendário'];
+const languageTraits = {
+  Comum: { label: 'Comum', description: 'Também chamado Taldano, é amplamente usado como língua comum na região do Mar Interior.' },
+  Hallit: { label: 'Hallit', description: 'Língua dos Kellids, falada sobretudo nas terras setentrionais de Avistan, incluindo o Reino dos Senhores dos Mamutes.' },
+};
 const skillAttributes = {
   str: { short: 'For', name: 'Força' },
   dex: { short: 'Des', name: 'Destreza' },
@@ -519,9 +523,9 @@ function DetailsView() {
       <section className="details-panel details-culture">
         <h3>Línguas e características</h3>
         <div className="details-facts">
-          <div className="details-fact"><span>Idiomas</span><div>{character.languages.map(language => <b key={language}>{language}</b>)}</div></div>
+          <div className="details-fact"><span>Idiomas</span><div className="details-fact-chips">{character.languages.map((language, index) => <TraitChip trait={languageTraits[language] ?? { label: language, description: `Idioma conhecido por ${character.name}.` }} index={index} key={language} />)}</div></div>
           <div className="details-fact"><span>Traços</span><TraitList traits={character.details.traits} /></div>
-          <div className="details-fact"><span>Tamanho</span><div><b>{character.details.size}</b></div></div>
+          <div className="details-fact"><span>Tamanho</span><div className="details-fact-chips"><TraitChip trait={pf2eTraits.medium} index={0} /></div></div>
         </div>
       </section>
     </div>
