@@ -492,6 +492,12 @@ body { overflow: hidden; }
 .details-panel dt, .details-proficiencies strong { color: var(--frame); font-size: .68cqw; letter-spacing: .035cqw; text-transform: uppercase; }
 .details-panel dd { margin: .15cqh 0 0; overflow: hidden; color: var(--text); font-size: .85cqw; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
 .details-panel > p { margin: 0; color: var(--text); font-size: .86cqw; }
+.details-flavor { grid-column: 1 / -1; }
+.details-flavor > p { max-width: 105ch; font-size: .86cqw; line-height: 1.55; }
+.details-personal dl { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.details-personal dd { overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: anywhere; }
+.details-profile-list { grid-template-columns: 1fr; gap: .38cqh; }
+.details-profile-list dd { overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: anywhere; }
 .details-attributes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .45cqw; }
 .details-attributes > div { display: flex; justify-content: space-between; gap: .25cqw; padding: .3cqh .35cqw; border-bottom: .052cqw solid color-mix(in srgb, var(--text) 12%, transparent); color: var(--frame); font-size: .72cqw; }
 .details-attributes strong { color: var(--text); font: 1cqw/1 'Aaksaraan Nordvik', serif; }
