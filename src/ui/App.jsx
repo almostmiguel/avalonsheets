@@ -1347,7 +1347,7 @@ function CharacterSheetContent({ onBackToRoster }) {
       </>}
 
       <section className="portrait-stage" aria-label={`Retrato de ${character.name}`}>
-        {character.artwork && <img className={`character-art character-art-normal${showRageArtwork ? '' : ' active'}`} src={character.artwork} alt={showRageArtwork ? '' : character.name} aria-hidden={showRageArtwork} />}
+        {character.artwork && <img className={`character-art character-art-normal${character.id === 'sajan' ? ' character-art-sajan' : ''}${showRageArtwork ? '' : ' active'}`} src={character.artwork} alt={showRageArtwork ? '' : character.name} aria-hidden={showRageArtwork} />}
         {character.rageArtwork && <img className={`character-art character-art-rage${showRageArtwork ? ' active' : ''}`} src={character.rageArtwork} onLoad={() => setRageArtworkLoaded(true)} alt={showRageArtwork ? `${character.name} em Fúria` : ''} aria-hidden={!showRageArtwork} />}
         {character.artwork && <div className="portrait-shadow" aria-hidden="true" />}
       </section>
