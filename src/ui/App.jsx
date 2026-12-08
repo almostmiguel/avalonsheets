@@ -473,7 +473,7 @@ function ConditionsView({ activeConditions, automaticConditions, deathThreshold,
         return <article className="condition-card" key={condition.id}>
           <div className="condition-card-heading">
             <h3>{condition.name}{condition.scalable && <strong>{value}</strong>}</h3>
-            {automaticValue > 0 && <span className="condition-source">{condition.id === 'clumsy' ? 'Equipado' : condition.id === 'dying' ? 'PV 0' : condition.id === 'unconscious' ? 'PV 0 / Morrendo' : ['blinded', 'prone'].includes(condition.id) ? 'Inconsciente' : condition.id === 'offGuard' ? (automaticConditions.unconscious > 0 ? 'Inconsciente' : 'Outra condição') : condition.id === 'immobilized' ? 'Agarrado / Restringido' : condition.id === 'dead' ? 'Limite de Morrendo' : 'Automática'}</span>}
+            {automaticValue > 0 && <span className="condition-source">{condition.id === 'clumsy' ? 'Equipado' : condition.id === 'dying' ? 'PV 0' : ['blinded', 'prone'].includes(condition.id) ? 'Inconsciente' : condition.id === 'offGuard' ? (automaticConditions.unconscious > 0 || activeConditions.unconscious > 0 ? 'Inconsciente' : 'Outra condição') : condition.id === 'immobilized' ? 'Agarrado / Restringido' : condition.id === 'dead' ? 'Limite de Morrendo' : 'Automática'}</span>}
           </div>
           <p>{condition.id === 'doomed' ? `Reduz para ${deathThreshold} o valor de Morrendo em que Amiri morre.` : condition.id === 'dying' ? `${condition.description} Limite para morrer: ${deathThreshold}.` : condition.description}</p>
           <div className="condition-card-controls">
@@ -656,7 +656,7 @@ export default function App() {
   const automaticConditions = {
     clumsy: swordEquipped ? 1 : 0,
     dying: currentHp === 0 && dyingValue > 0 ? dyingValue : 0,
-    unconscious: isUnconscious ? 1 : 0,
+    unconscious: currentHp === 0 || dyingValue > 0 ? 1 : 0,
     blinded: isUnconscious ? 1 : 0,
     prone: isUnconscious ? 1 : 0,
     offGuard: ['confused', 'grabbed', 'restrained', 'prone', 'paralyzed', 'unconscious'].some(id => conditionValue(activeConditions, id) > 0) || isUnconscious ? 1 : 0,
