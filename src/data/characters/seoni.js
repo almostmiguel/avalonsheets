@@ -115,7 +115,7 @@ const seoniCharacter = {
       ],
     },
     weaponAttacks: [
-      { key: 'staff', itemKey: 'staff', name: 'Bastão', ability: 'str', bonus: 3, map: [3, -2, -7], damage: '1d4', damageType: 'contundente', traits: ['twoHand'] },
+      { key: 'staff', itemKey: 'staff', name: 'Bastão', ability: 'str', bonus: 3, map: [3, -2, -7], damage: '1d4', twoHandDamage: '1d8', damageType: 'contundente', traits: ['twoHand'] },
       { key: 'crossbow', itemKey: 'crossbow', name: 'Besta', ability: 'dex', bonus: 5, map: [5, 0, -7], damage: '1d8', damageType: 'perfurante', traits: ['reload'] },
     ],
     talents: {

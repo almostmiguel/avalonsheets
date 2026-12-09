@@ -386,7 +386,15 @@ function ActionsView({ isRaging, toggleRage, isTwoHanded, setIsTwoHanded, tigerS
               <TraitList traits={attack.traits ?? []} />
               <div className="weapon-attack-stats">
                 <div><span>Bónus de ataque</span><strong>{map.map(value => `${value >= 0 ? '+' : ''}${value}`).join(' / ')}</strong></div>
-                <div><span>Dano {attack.damageType}</span><strong>{attack.damage}</strong></div>
+                <div className={attack.twoHandDamage ? 'weapon-damage-row' : undefined}>
+                  <span>Dano {attack.damageType}</span>
+                  <span className={attack.twoHandDamage ? 'weapon-attack-damage-value' : undefined}>
+                    <strong>{isTwoHanded && attack.twoHandDamage ? attack.twoHandDamage : attack.damage}</strong>
+                    {attack.twoHandDamage && <button type="button" className={`weapon-grip-toggle compact${isTwoHanded ? ' active' : ''}`} onClick={() => setIsTwoHanded(value => !value)} aria-label={isTwoHanded ? 'Empunhar bastão com uma mão' : 'Empunhar bastão com duas mãos'} aria-pressed={isTwoHanded} title={isTwoHanded ? 'Empunhar com uma mão' : 'Empunhar com duas mãos'}>
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3 21 10l-2 2-2-2-8 8-3-3 8-8-2-2 2-2Z" /><path d="m4 17 3 3-2 1-3-3 2-1Z" /><path d="M4 13 2 11M8 21l-2 2" /></svg>
+                    </button>}
+                  </span>
+                </div>
               </div>
             </WeaponAttackCard>;
           })}
@@ -1191,7 +1199,7 @@ function CharacterSheetContent({ onBackToRoster }) {
       };
     });
     setEquippedItems(current => ({ ...current, [key]: false }));
-    if (key === 'bastard-sword' && target === 'stowed') setIsTwoHanded(false);
+    if (['bastard-sword', 'staff'].includes(key) && target === 'stowed') setIsTwoHanded(false);
   }
 
   function toggleEquippedItem(key) {
@@ -1199,7 +1207,7 @@ function CharacterSheetContent({ onBackToRoster }) {
     if (!item?.equippable) return;
     const willEquip = !equippedItems[key];
     setEquippedItems(current => ({ ...current, [key]: willEquip }));
-    if (key === 'bastard-sword' && !willEquip) setIsTwoHanded(false);
+    if (['bastard-sword', 'staff'].includes(key) && !willEquip) setIsTwoHanded(false);
   }
 
   function toggleRage() {
