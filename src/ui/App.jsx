@@ -1374,28 +1374,30 @@ function CharacterSheet({ character, onBackToRoster }) {
 
 function CharacterSelectScreen({ onSelect }) {
   return <main className="character-select-screen">
-    <div className="roster-frame" aria-hidden="true" />
     <header className="roster-heading">
       <span className="roster-eyebrow">Avalon Sheets</span>
       <h1>Personagens</h1>
       <p>Escolhe uma ficha.</p>
     </header>
-    <div className="character-roster">
-      {Object.values(characters).map(character => {
-        const rosterPalette = characterPalettes[character.palette] ?? characterPalettes.amiri;
-        return <button type="button" className="character-roster-card" data-character={character.id} data-name-font={character.nameFont ?? 'aaksaraan'} key={character.id} onClick={() => onSelect(character.id)} style={{ '--surface-base': rosterPalette['--surface-base'], '--surface-mid': rosterPalette['--surface-mid'], '--surface-glow': rosterPalette['--surface-glow'] }}>
-          <div className="roster-card-art">
-            {character.artwork ? <img src={character.artwork} alt="" /> : <span aria-hidden="true">{character.name.slice(0, 1)}</span>}
-            <div className="roster-card-shade" />
-            <span className="roster-card-level">Nível {character.level}</span>
-          </div>
-          <div className="roster-card-info">
-            <h2>{character.name}</h2>
-            <p>{[character.ancestryLabel, character.classLabel, character.backgroundLabel].filter(Boolean).join(' · ')}</p>
-          </div>
-        </button>;
-      })}
-    </div>
+    <section className="roster-section" aria-labelledby="roster-icons-title">
+      <div className="roster-section-heading">
+        <h2 id="roster-icons-title">Icónicos</h2>
+        <span aria-hidden="true" />
+      </div>
+      <div className="character-roster">
+        {Object.values(characters).map(character => {
+          const rosterPalette = characterPalettes[character.palette] ?? characterPalettes.amiri;
+          return <button type="button" className="character-roster-card" data-character={character.id} data-name-font={character.nameFont ?? 'aaksaraan'} key={character.id} onClick={() => onSelect(character.id)} aria-label={`Abrir ficha de ${character.name}`} style={{ '--surface-base': rosterPalette['--surface-base'], '--surface-mid': rosterPalette['--surface-mid'], '--surface-glow': rosterPalette['--surface-glow'] }}>
+            <span className="roster-avatar">
+              {character.artwork ? <img src={character.artwork} alt="" /> : <span aria-hidden="true">{character.name.slice(0, 1)}</span>}
+            </span>
+            <span className="roster-card-info">
+              <span className="roster-card-name">{character.name}</span>
+            </span>
+          </button>;
+        })}
+      </div>
+    </section>
     <p className="roster-management-note">As fichas disponíveis são criadas por mim.</p>
   </main>;
 }
