@@ -2,7 +2,7 @@
 
 Um espaço para consultar e usar fichas interativas de personagens do mundo de **Avalon**, o meu cenário homebrew de **Pathfinder 2e Remastered**. As fichas combinam as regras do sistema com personagens, histórias e opções próprias deste cenário.
 
-O site inclui atualmente as fichas de **Amiri** e **Sajan**. Escolhe uma personagem para abrir a respetiva ficha e consultar o sumário, ações, talentos, inventário, feitiços, detalhes e notas. Também podes acompanhar condições e editar valores como PV, pontos de foco e pontos de herói. As alterações ficam guardadas neste navegador; o botão de reset repõe os valores predefinidos da ficha.
+O site inclui atualmente as fichas de **Amiri**, **Sajan** e **Seoni**. Escolhe uma personagem para abrir a respetiva ficha e consultar o sumário, ações, talentos, inventário, feitiços, detalhes e notas. Também podes acompanhar condições e editar valores como PV, pontos de foco e pontos de herói. As alterações ficam guardadas neste navegador; o botão de reset repõe os valores predefinidos da ficha.
 
 As fichas disponíveis são definidas no código do projeto. A interface não permite criar novas personagens.
 

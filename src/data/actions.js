@@ -1,5 +1,7 @@
 const longActivities = new Set(['Identificar Alquimia', 'Reparar', 'Identificar Magia', 'Aprender uma Magia', 'Tratar Ferimentos', 'Tratar Doença', 'Decifrar Escrita', 'Subsistir', 'Reunir Informação']);
-const makeActions = rows => rows.map(([name, actionType, description]) => ({ name, actionType: longActivities.has(name) ? 'activity' : actionType, description }));
+const makeActions = rows => rows
+  .map(([name, actionType, description]) => ({ name, actionType: longActivities.has(name) ? 'activity' : actionType, description }))
+  .sort((left, right) => left.name.localeCompare(right.name, 'pt-PT'));
 
 export const actionCategories = [
   {
@@ -8,9 +10,9 @@ export const actionCategories = [
     source: 'https://2e.aonprd.com/Actions.aspx',
     actions: makeActions([
       ['Ajudar', 'reaction', 'Prepara ajuda e faz um teste adequado para conceder um bônus circunstancial ao teste de um aliado.'],
-      ['Rastejar', 'one', 'Move-se 1,5 m mantendo-se prostrada.'],
+      ['Rastejar', 'one', 'Move-se 1,5 m mantendo-se no chão.'],
       ['Adiar', 'free', 'Sai temporariamente da ordem de iniciativa para agir mais tarde na rodada.'],
-      ['Ficar prostrada', 'one', 'Cai ao chão e fica prostrada.'],
+      ['Cair ao chão', 'one', 'Cai ao chão e fica com a condição Prostrado.'],
       ['Escapar', 'one', 'Tenta libertar-se de agarrada, imobilizada ou restringida.'],
       ['Interagir', 'one', 'Manipula um objeto: sacar uma arma, abrir uma porta ou apanhar algo, por exemplo.'],
       ['Salto', 'one', 'Faz um salto curto horizontal ou vertical.'],
@@ -18,11 +20,11 @@ export const actionCategories = [
       ['Soltar', 'free', 'Larga algo que esteja a segurar ou remove uma mão de um objeto.'],
       ['Procurar', 'one', 'Examina uma área em busca de criaturas ou objetos; o teste costuma ser secreto.'],
       ['Sentir Motivações', 'one', 'Avalia se uma criatura está a agir de forma anormal ou enganadora.'],
-      ['Levantar-se', 'one', 'Põe-se de pé quando está prostrada.'],
+      ['Levantar-se', 'one', 'Põe-se de pé quando está no chão.'],
       ['Passo', 'one', 'Move-se 1,5 m com cuidado, sem desencadear certas reações de movimento.'],
       ['Deslocar-se', 'one', 'Move-se até à sua Velocidade.'],
       ['Golpear', 'one', 'Ataca com uma arma empunhada ou um ataque desarmado.'],
-      ['Proteger-se', 'one', 'Usa cobertura ou a posição prostrada para melhorar a proteção contra ataques.'],
+      ['Proteger-se', 'one', 'Usa cobertura ou baixa-se para melhorar a proteção contra ataques.'],
     ]),
   },
   {
@@ -62,7 +64,7 @@ export const actionCategories = [
       ['Atuar', 'one', 'Apresenta uma atuação com uma perícia adequada, como Performance.'],
       ['Decifrar Escrita', 'one', 'Analisa texto complexo ou codificado para compreender o seu significado.'],
       ['Esconder um Objeto', 'one', 'Oculta um objeto pequeno na roupa ou no equipamento.'],
-      ['Esconder-se', 'one', 'Usa cobertura ou ocultação para não ser vista, com Furtividade.'],
+      ['Esconder-se', 'one', 'Usa cobertura ou ocultação para evitar ser detetada, com Furtividade.'],
       ['Furtar', 'one', 'Tenta roubar um objeto sem ser notada.'],
       ['Desativar um Dispositivo', 'one', 'Desativa uma armadilha ou mecanismo com ferramentas de ladrão.'],
       ['Arrombar uma Fechadura', 'one', 'Abre uma fechadura usando ferramentas de ladrão.'],
