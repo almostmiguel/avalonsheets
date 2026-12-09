@@ -195,7 +195,7 @@ body { overflow: hidden; }
 
 .armor-class-display { display: grid; justify-items: center; color: var(--text-muted); }
 .armor-emblem { position: relative; display: grid; place-items: center; width: 3.84cqw; height: 3.6cqw; }
-.armor-symbol { position: absolute; inset: 0; background-color: var(--text-primary); mask: url('../../chest-armor.svg') center / contain no-repeat; -webkit-mask: url('../../chest-armor.svg') center / contain no-repeat; }
+.armor-symbol { position: absolute; inset: 0; background-color: var(--text-primary); mask: url('../assets/icons/chest-armor.svg') center / contain no-repeat; -webkit-mask: url('../assets/icons/chest-armor.svg') center / contain no-repeat; }
 .armor-emblem strong { position: absolute; z-index: 1; top: 43%; left: 50%; color: var(--surface-base); font: 1.9cqw/1 'Poppins', serif; text-shadow: 0 0 .1cqw var(--text-primary); transform: translate(-50%, -50%); }
 .armor-emblem span { position: absolute; z-index: 1; top: 61%; left: 50%; color: var(--surface-base); font: 700 var(--detail-text-size)/1 'Poppins', sans-serif; letter-spacing: .06cqw; transform: translateX(-50%); }
 .saving-throws-display, .key-stats-display { align-self: center; display: grid; align-content: center; min-width: 0; padding-left: var(--divider-space); border-left: .052cqw solid var(--border-subtle); }

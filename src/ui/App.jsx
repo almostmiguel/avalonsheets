@@ -1376,9 +1376,9 @@ function CharacterSelectScreen({ onSelect }) {
   return <main className="character-select-screen">
     <div className="roster-frame" aria-hidden="true" />
     <header className="roster-heading">
-      <span className="roster-eyebrow">Crónicas de Golarion</span>
+      <span className="roster-eyebrow">Avalon Sheets</span>
       <h1>Personagens</h1>
-      <p>Escolhe uma ficha para continuar a aventura.</p>
+      <p>Escolhe uma ficha.</p>
     </header>
     <div className="character-roster">
       {Object.values(characters).map(character => {
@@ -1396,7 +1396,7 @@ function CharacterSelectScreen({ onSelect }) {
         </button>;
       })}
     </div>
-    <p className="roster-management-note">As fichas disponíveis são geridas pelo projeto.</p>
+    <p className="roster-management-note">As fichas disponíveis são criadas por mim.</p>
   </main>;
 }
 

@@ -1,6 +1,6 @@
-import amiriArtwork from '../../Amiri_CharacterRender.png';
-import amiriRageArtwork from '../../AmiriRage_CharacterRender.png';
-import sajanArtwork from '../../Sajan_CharacterRender.png';
+import amiriArtwork from '../assets/characters/Amiri_CharacterRender.png';
+import amiriRageArtwork from '../assets/characters/AmiriRage_CharacterRender.png';
+import sajanArtwork from '../assets/characters/Sajan_CharacterRender.png';
 
 export const characters = {
   // Add each code-managed character here under a stable id; the roster is generated from this registry.
