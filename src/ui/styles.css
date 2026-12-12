@@ -715,7 +715,7 @@ html:fullscreen, html:fullscreen body, html:fullscreen #root { width: 100%; heig
 .inventory-backpack-heading > .inventory-expand-mark { flex: 0 0 auto; padding: 0; background: transparent; cursor: pointer; }
 .inventory-backpack-heading > .inventory-item-trigger { flex: 1; }
 .entry-popup-backdrop { position: fixed; z-index: 9800; inset: 0; display: grid; place-items: center; padding: min(1.04vw, 1.85dvh); background: rgba(3, 4, 5, .76); backdrop-filter: blur(min(.365vw, .648dvh)); animation: entry-popup-fade 150ms ease-out both; }
-.entry-popup { position: relative; display: flex; width: min(54vw, 96dvh); max-height: min(90dvh, 50.625vw); flex-direction: column; overflow: hidden; border: min(.052vw, .093dvh) solid var(--border-strong); color: var(--text-primary); background: linear-gradient(145deg, color-mix(in srgb, var(--surface-mid) 96%, var(--accent-primary) 4%), color-mix(in srgb, var(--surface-base) 96%, #000 4%)); box-shadow: 0 min(1.25vw, 2.22dvh) min(4.167vw, 7.407dvh) rgba(0, 0, 0, .72), 0 0 min(1.458vw, 2.59dvh) color-mix(in srgb, var(--accent-primary) 14%, transparent), inset 0 0 0 min(.052vw, .093dvh) rgba(255, 255, 255, .035); animation: entry-popup-rise 190ms cubic-bezier(.2, .75, .25, 1) both; }
+.entry-popup { position: relative; display: flex; width: min(70.2vw, 124.8dvh); max-height: min(94dvh, 65.8125vw); flex-direction: column; overflow: hidden; border: min(.052vw, .093dvh) solid var(--border-strong); color: var(--text-primary); background: linear-gradient(145deg, color-mix(in srgb, var(--surface-mid) 96%, var(--accent-primary) 4%), color-mix(in srgb, var(--surface-base) 96%, #000 4%)); box-shadow: 0 min(1.25vw, 2.22dvh) min(4.167vw, 7.407dvh) rgba(0, 0, 0, .72), 0 0 min(1.458vw, 2.59dvh) color-mix(in srgb, var(--accent-primary) 14%, transparent), inset 0 0 0 min(.052vw, .093dvh) rgba(255, 255, 255, .035); animation: entry-popup-rise 190ms cubic-bezier(.2, .75, .25, 1) both; }
 .entry-popup::before, .entry-popup::after { position: absolute; z-index: 1; width: min(1.15vw, 2.04dvh); height: min(1.15vw, 2.04dvh); content: ''; pointer-events: none; }
 .entry-popup::before { top: min(.365vw, .648dvh); left: min(.365vw, .648dvh); border-top: min(.052vw, .093dvh) solid var(--accent-primary-soft); border-left: min(.052vw, .093dvh) solid var(--accent-primary-soft); }
 .entry-popup::after { right: min(.365vw, .648dvh); bottom: min(.365vw, .648dvh); border-right: min(.052vw, .093dvh) solid var(--accent-primary-soft); border-bottom: min(.052vw, .093dvh) solid var(--accent-primary-soft); }
@@ -753,6 +753,11 @@ html:fullscreen, html:fullscreen body, html:fullscreen #root { width: 100%; heig
 .entry-popup-prose p:last-child { margin-bottom: 0; }
 .entry-popup-prose ul { margin: 0 0 min(.73vw, 1.3dvh); padding-left: 1.65em; }
 .entry-popup-prose li + li { margin-top: min(.21vw, .37dvh); }
+.entry-popup-spell-rules { margin-top: min(.625vw, 1.111dvh); color: var(--text-primary); font: 400 min(.885vw, 1.574dvh)/1.65 'Poppins', sans-serif; }
+.entry-popup-spell-rules p { margin: 0 0 min(.26vw, .46dvh); }
+.entry-popup-spell-rules p:last-child { margin-bottom: 0; }
+.entry-popup-spell-rules strong { font-weight: 800; }
+.entry-popup-spell-rules .entry-popup-divider { margin: min(.625vw, 1.111dvh) 0; }
 .entry-popup-content .weapon-grip-toggle.compact { width: min(1.354vw, 2.407dvh); height: min(1.354vw, 2.407dvh); }
 .entry-popup-content .weapon-grip-toggle.compact svg { width: min(.781vw, 1.389dvh); height: min(.781vw, 1.389dvh); }
 .entry-popup-content .action-card-controls { padding: min(.9375vw, 1.667dvh) 0 0; }

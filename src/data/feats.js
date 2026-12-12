@@ -8,7 +8,7 @@ export const featDescriptions = {
   "diehard": "Quando Morrendo atingir 4, não morres. Morres apenas quando Morrendo atingir 5.",
   "intimidating-glare": "Podes usar Desmoralizar com um simples olhar. Ao fazê-lo, a ação perde o traço Auditivo e recebe o traço Visual; além disso, não sofres a penalidade por a criatura não compreender a tua língua.",
   "survey-wildlife": "Podes passar 10 minutos a examinar a área à tua volta e procurar sinais de criaturas próximas, como ninhos, excrementos e marcas na vegetação. Faz um teste de Sobrevivência contra uma CD definida pelo Mestre, de acordo com a clareza dos sinais. Se tiveres sucesso, podes tentar Recordar Conhecimento sobre as criaturas identificadas a partir desses sinais, com uma penalidade de –2. Se fores mestre em Sobrevivência, não sofres essa penalidade.",
-  "ki-spells": "Aprendes o feitiço de foco Investida Ki. Ao aprender o teu primeiro feitiço de ki, escolhes a tradição divina ou ocultista, ficas treinado em jogadas de ataque mágico e CDs de feitiço e escolhes Sabedoria como atributo-chave de conjuração. Recebes uma reserva com 1 Ponto de Foco e recuperas esse ponto ao Refocares durante 10 minutos.",
+  "qi-spells": "Aprendes o feitiço de foco Impulso de Qi. Ao aprender o teu primeiro feitiço de qi, escolhes a tradição divina ou ocultista, ficas treinado em jogadas de ataque mágico e CDs de feitiço e escolhes Sabedoria como atributo-chave de conjuração. Recebes uma reserva com 1 Ponto de Foco e recuperas esse ponto ao Refocares durante 10 minutos.",
   "tiger-stance": "Requisito: não usas armadura. Assumes a Postura do Tigre e podes fazer Golpes com Garras de Tigre: ataques desarmados que causam 1d8 de dano cortante e têm os traços Ágil, Acuidade, Não Letal e Desarmado. Num acerto crítico, as Garras de Tigre também causam 1d4 de dano persistente de sangramento. Enquanto estiveres nesta postura e a tua Velocidade for pelo menos 6 m, podes dar um Passo de 3 m. A postura termina se ficares inconsciente, vestires uma armadura ou quando o encontro acabar.",
   "weapon-proficiency": "Ficas treinado em todas as armas marciais. Se já fores treinado em todas elas, ficas treinado numa arma avançada à tua escolha. A partir do nível 11, ficas também especialista nas armas abrangidas por este talento. Especial: podes escolher este talento mais do que uma vez; cada vez que o escolhes, ficas treinado numa arma avançada adicional.",
   "cat-fall": "Sais de quedas com mais facilidade. Trata cada queda como se fosse 3 m mais curta. Se fores especialista em Acrobacia, trata-a como 7,5 m mais curta; se fores mestre, como 15 m mais curta. Se fores lendário em Acrobacia, aterras sempre de pé e não sofres dano, independentemente da altura da queda.",
@@ -30,3 +30,148 @@ export const featDescriptions = {
   "maestro-muse": "A musa Maestro concede-te o feitiço de foco Composição Duradoura e acrescenta Apaziguar ao teu repertório de feitiços.",
   "composition-spells": "Os feitiços de composição são feitiços de foco de bardo. Cada um indica o custo em Pontos de Foco. Recuperas 1 Ponto de Foco ao Refocares durante 10 minutos."
 };
+
+export const featMetadata = {
+    "natural-ambition":  {
+                             "name":  "Ambi\u00e7\u00e3o Natural",
+                             "traits":  [
+                                            "human"
+                                        ],
+                             "level":  1,
+                             "sourceName":  "Natural Ambition"
+                         },
+    "raging-intimidation":  {
+                                "name":  "Intimidação Enfurecida",
+                                "traits":  [
+                                               "barbarian"
+                                           ],
+                                "level":  1,
+                                "sourceName":  "Raging Intimidation"
+                            },
+    "sudden-charge":  {
+                          "name":  "Investida Súbita",
+                          "traits":  [
+                                         "barbarian",
+                                         "flourish"
+                                     ],
+                          "level":  1,
+                          "actionType":  "two",
+                          "sourceName":  "Sudden Charge"
+                      },
+    "diehard":  {
+                    "name":  "Difícil de Matar",
+                    "traits":  [
+                                   "general"
+                               ],
+                    "level":  1,
+                    "sourceName":  "Diehard"
+                },
+    "intimidating-glare":  {
+                               "name":  "Olhar Intimidante",
+                               "traits":  [
+                                              "general",
+                                              "skill"
+                                          ],
+                               "level":  1,
+                               "sourceName":  "Intimidating Glare"
+                           },
+    "survey-wildlife":  {
+                            "name":  "Procurar Vida Selvagem",
+                            "traits":  [
+                                           "general",
+                                           "skill"
+                                       ],
+                            "level":  1,
+                            "sourceName":  "Survey Wildlife"
+                        },
+    "rage":  {
+
+             },
+    "halfling-luck":  {
+                          "name":  "Sorte Halfling",
+                          "traits":  [
+                                         "fortune",
+                                         "halfling"
+                                     ],
+                          "level":  1,
+                          "actionType":  "free",
+                          "sourceName":  "Halfling Luck"
+                      },
+    "lingering-composition":  {
+                                  "name":  "Composição Duradoura",
+                                  "traits":  [
+                                                 "bard",
+                                                 "concentrate",
+                                                 "focus",
+                                                 "spellshape",
+                                                 "uncommon"
+                                             ],
+                                  "level":  1,
+                                  "actionType":  "free",
+                                  "sourceName":  "Lingering Composition"
+                              },
+    "fascinating-performance":  {
+                                    "name":  "Atuação Fascinante",
+                                    "traits":  [
+                                                   "skill"
+                                               ],
+                                    "level":  1,
+                                    "sourceName":  "Fascinating Performance"
+                                },
+    "qi-spells":  {
+                      "name":  "Feiti\u00e7os de Ki",
+                      "traits":  [
+                                     "monk"
+                                 ],
+                      "level":  1,
+                      "sourceName":  "Feiti\u00e7os de Qi"
+                  },
+    "tiger-stance":  {
+                         "name":  "Postura do Tigre",
+                         "traits":  [
+                                        "monk",
+                                        "stance"
+                                    ],
+                         "level":  1,
+                         "actionType":  "one",
+                         "sourceName":  "Tiger Stance"
+                     },
+    "weapon-proficiency":  {
+                               "name":  "Profici\u00eancia com Armas",
+                               "traits":  [
+                                              "general"
+                                          ],
+                               "level":  1,
+                               "sourceName":  "Weapon Proficiency"
+                           },
+    "cat-fall":  {
+                     "name":  "Queda de Gato",
+                     "traits":  [
+                                    "skill"
+                                ],
+                     "level":  1,
+                     "sourceName":  "Cat Fall"
+                 },
+    "adapted-cantrip":  {
+                            "name":  "Truque Adaptado",
+                            "traits":  [
+                                           "human"
+                                       ],
+                            "level":  1,
+                            "sourceName":  "Adapted Cantrip"
+                        },
+    "assurance-survival":  {
+                               "name":  "Garantia (Sobrevivência)",
+                               "traits":  [
+                                              "fortune",
+                                              "general",
+                                              "skill"
+                                          ],
+                               "level":  1,
+                               "sourceName":  "Assurance (Survival)"
+                           }
+};
+
+export const featCatalog = Object.fromEntries(Object.entries(featDescriptions).map(([key, description]) => [
+  key, { description, ...(featMetadata[key] ?? {}) },
+]));

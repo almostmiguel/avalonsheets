@@ -95,33 +95,33 @@ const seoniCharacter = {
     },
     feats: {
       ancestry: [
-        { key: 'adapted-cantrip', name: 'Truque Adaptado', traits: ['human'], level: 1, sourceName: 'Adapted Cantrip', },
+        { key: 'adapted-cantrip' },
       ],
       class: [],
       general: [],
       skill: [
-        { key: 'assurance-survival', name: 'Garantia (Sobrevivência)', traits: ['fortune', 'general', 'skill'], level: 1, sourceName: 'Assurance (Survival)', },
+        { key: 'assurance-survival' },
       ],
     },
     spells: {
       tradition: 'Arcana', spellAttack: 7, spellDc: 17,
       cantrips: [
-        { key: 'caustic-blast', name: 'Explosão Cáustica', rank: 0, actionType: 'two', traits: ['acid', 'cantrip', 'concentrate', 'manipulate'], },
-        { key: 'detect-magic', name: 'Detectar Magia', rank: 0, actionType: 'two', traits: ['cantrip', 'detection', 'manipulate'], },
-        { key: 'forbidding-ward', name: 'Proteção Proibitiva', rank: 0, actionType: 'two', traits: ['cantrip', 'concentrate', 'manipulate'], },
-        { key: 'frostbite', name: 'Geladura', rank: 0, actionType: 'two', traits: ['cantrip', 'cold', 'concentrate', 'manipulate'], },
-        { key: 'shield', name: 'Escudo', rank: 0, actionType: 'one', traits: ['cantrip', 'concentrate', 'force'], },
+        { key: 'caustic-blast' },
+        { key: 'detect-magic' },
+        { key: 'forbidding-ward' },
+        { key: 'frostbite' },
+        { key: 'shield' },
       ],
       spellSlots: [
         { rank: 1, max: 3, spells: [
-          { key: 'dizzying-colors', name: 'Cores Vertiginosas', rank: 1, actionType: 'two', traits: ['concentrate', 'illusion', 'incapacitation', 'manipulate', 'visual'], },
-          { key: 'force-barrage', name: 'Barragem de Força', rank: 1, actionType: 'oneToThree', traits: ['concentrate', 'force', 'manipulate'], },
-          { key: 'grim-tendrils', name: 'Gavinhas Sinistras', rank: 1, actionType: 'two', traits: ['concentrate', 'manipulate', 'void'], },
+          { key: 'dizzying-colors' },
+          { key: 'force-barrage' },
+          { key: 'grim-tendrils' },
         ] },
       ],
       focusPool: { max: 1 },
       focusSpells: [
-        { key: 'ancestral-memories', name: 'Memórias Ancestrais', actionType: 'one', focusCost: 1, traits: ['uncommon', 'concentrate', 'focus', 'sorcerer'], },
+        { key: 'ancestral-memories' },
       ],
     },
     abilities: [],

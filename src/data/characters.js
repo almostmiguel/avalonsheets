@@ -1,6 +1,6 @@
 import { getItemDefinition } from './items.js';
 import { grantedActionDefinitions, grantedAttackDefinitions } from './actions.js';
-import { featDescriptions } from './feats.js';
+import { featCatalog } from './feats.js';
 import { ancestryCatalog } from './ancestries.js';
 import { spellCatalog } from './spells.js';
 import { classCatalog, classSpeedBonus, proficiencyModifier, proficiencyRankAtLevel } from './classes.js';
@@ -18,12 +18,14 @@ const emptyFeats = {
   skill: [],
 };
 
-function addEntryDescriptions(value, descriptions) {
-  if (Array.isArray(value)) return value.map(entry => addEntryDescriptions(entry, descriptions));
+function addFeatDetails(value) {
+  if (Array.isArray(value)) return value.map(addFeatDetails);
   if (!value || typeof value !== 'object') return value;
-  const result = Object.fromEntries(Object.entries(value).map(([key, child]) => [key, addEntryDescriptions(child, descriptions)]));
-  if (result.key && descriptions[result.key] && !result.description) result.description = descriptions[result.key];
-  return result;
+  const result = Object.fromEntries(Object.entries(value).map(([key, child]) => [key, addFeatDetails(child)]));
+  const definition = featCatalog[result.key];
+  return definition
+    ? { ...definition, ...result, description: result.description ?? definition.description }
+    : result;
 }
 
 function addSpellDetails(value) {
@@ -102,14 +104,14 @@ function normalizeCharacter(character) {
     stats,
     languages: character.languages ?? [],
     equippedItems: character.equippedItems ?? {},
-    feats: addEntryDescriptions({
+    feats: addFeatDetails({
       ...emptyFeats,
       ...character.feats,
       classFeatures,
       classOptionFeatures,
       ancestryFeatures: ancestry?.features ?? [],
       heritageFeatures: heritage?.features ?? [],
-    }, featDescriptions),
+    }),
     spells: character.spells ? addSpellDetails(character.spells) : undefined,
     grantedAttacks: normalizeGrantedEntries(character.grantedAttacks, grantedAttackDefinitions),
     grantedActions: normalizeGrantedEntries(character.grantedActions, grantedActionDefinitions),

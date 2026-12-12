@@ -99,14 +99,14 @@ const lemCharacter = {
   },
   feats: {
     ancestry: [
-      { key: 'halfling-luck', name: 'Sorte Halfling', traits: ['fortune', 'halfling'], level: 1, sourceName: 'Halfling Luck', actionType: 'free', },
+      { key: 'halfling-luck' },
     ],
     class: [
-      { key: 'lingering-composition', name: 'Composição Duradoura', traits: ['bard', 'concentrate', 'focus', 'spellshape', 'uncommon'], level: 1, sourceName: 'Lingering Composition', actionType: 'free', },
+      { key: 'lingering-composition' },
     ],
     general: [],
     skill: [
-      { key: 'fascinating-performance', name: 'Atuação Fascinante', traits: ['skill'], level: 1, sourceName: 'Fascinating Performance', },
+      { key: 'fascinating-performance' },
     ],
   },
   spells: {
@@ -114,24 +114,24 @@ const lemCharacter = {
     spellAttack: 7,
     spellDc: 17,
     cantrips: [
-      { key: 'daze', name: 'Atordoar', rank: 0, actionType: 'two', traits: ['cantrip', 'concentrate', 'manipulate', 'mental', 'nonlethal'], },
-      { key: 'figment', name: 'Figmento', rank: 0, actionType: 'two', traits: ['cantrip', 'concentrate', 'illusion', 'manipulate', 'subtle'], },
-      { key: 'light', name: 'Luz', rank: 0, actionType: 'two', traits: ['cantrip', 'concentrate', 'light', 'manipulate'], },
-      { key: 'prestidigitation', name: 'Prestidigitação', rank: 0, actionType: 'two', traits: ['cantrip', 'concentrate', 'manipulate'], },
-      { key: 'telekinetic-projectile', name: 'Projétil Telecinético', rank: 0, actionType: 'two', traits: ['attack', 'cantrip', 'concentrate', 'manipulate'], },
+      { key: 'daze' },
+      { key: 'figment' },
+      { key: 'light' },
+      { key: 'prestidigitation' },
+      { key: 'telekinetic-projectile' },
     ],
     spellSlots: [
       { rank: 1, max: 2, spells: [
-        { key: 'charm', name: 'Encantar', rank: 1, actionType: 'two', traits: ['concentrate', 'emotion', 'incapacitation', 'manipulate', 'mental', 'subtle'], },
-        { key: 'fear', name: 'Medo', rank: 1, actionType: 'two', traits: ['concentrate', 'emotion', 'fear', 'manipulate', 'mental'], },
-        { key: 'soothe', name: 'Apaziguar', rank: 1, actionType: 'two', traits: ['concentrate', 'emotion', 'healing', 'manipulate', 'mental'], },
+        { key: 'charm' },
+        { key: 'fear' },
+        { key: 'soothe' },
       ] },
     ],
     focusPool: { max: 2 },
     focusSpells: [
-      { key: 'counter-performance', name: 'Contracanto', actionType: 'reaction', focusCost: 1, traits: ['uncommon', 'bard', 'composition', 'concentrate', 'focus', 'fortune', 'mental'], },
-      { key: 'courageous-anthem', name: 'Cântico Corajoso', actionType: 'one', traits: ['uncommon', 'bard', 'cantrip', 'composition', 'concentrate', 'emotion', 'mental'], },
-      { key: 'lingering-composition-spell', name: 'Composição Duradoura', actionType: 'free', focusCost: 1, traits: ['uncommon', 'bard', 'concentrate', 'focus', 'spellshape'], },
+      { key: 'counter-performance' },
+      { key: 'courageous-anthem' },
+      { key: 'lingering-composition-spell' },
     ],
   },
   abilities: [],

@@ -16,7 +16,7 @@ export const conditions = [
   valued('enfeebled', 'Debilitado', 'Penalidade de estado em testes e CDs baseados em Força, incluindo ataques corpo a corpo, Atletismo e dano baseado em Força.'),
   simple('fascinated', 'Fascinado', 'Sofre –2 de estado em Percepção e perícias; não pode usar ações de concentração sem relação com o alvo da fascinação.'),
   simple('fatigued', 'Fatigado', 'Sofre –1 de estado na CA e em salvaguardas e não pode usar atividades de exploração durante viagens.'),
-  simple('fleeing', 'Fugindo', 'Em cada turno, deve gastar ações para escapar da fonte da condição; não pode Preparar ou Adiar.'),
+  simple('fleeing', 'Em Fuga', 'Em cada turno, deve gastar ações para escapar da fonte da condição; não pode Preparar ou Adiar.'),
   valued('frightened', 'Amedrontado', 'Penalidade de estado igual ao valor em todos os testes e CDs. O valor normalmente diminui em 1 no fim de cada turno.'),
   simple('grabbed', 'Agarrado', 'Fica desprevenido e imobilizado. Ações de manuseio exigem teste simples CD 5 ou são perdidas.'),
   simple('hidden', 'Escondido', 'A criatura sabe em que espaço o alvo está, mas precisa passar num teste simples CD 11 para afetá-lo com um ataque, magia ou efeito direcionado.'),

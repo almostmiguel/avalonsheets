@@ -96,23 +96,23 @@ const sajanCharacter = {
     grantedAttacks: ['tiger-claw'],
     feats: {
       ancestry: [
-        { key: 'natural-ambition', name: 'Ambi\u00e7\u00e3o Natural', traits: ['human'], level: 1, sourceName: 'Natural Ambition', },
+        { key: 'natural-ambition' },
       ],
       class: [
-        { key: 'ki-spells', name: 'Feiti\u00e7os de Ki', traits: ['monk'], level: 1, sourceName: 'Feiti\u00e7os de Ki', },
-        { key: 'tiger-stance', name: 'Postura do Tigre', traits: ['monk', 'stance'], level: 1, sourceName: 'Tiger Stance', actionType: 'one', },
+        { key: 'qi-spells' },
+        { key: 'tiger-stance' },
       ],
       general: [
-        { key: 'weapon-proficiency', name: 'Profici\u00eancia com Armas', traits: ['general'], level: 1, sourceName: 'Weapon Proficiency', },
+        { key: 'weapon-proficiency' },
       ],
       skill: [
-        { key: 'cat-fall', name: 'Queda de Gato', traits: ['skill'], level: 1, sourceName: 'Cat Fall', },
+        { key: 'cat-fall' },
       ],
     },
     spells: {
       focusPool: { max: 1 },
       focusSpells: [
-        { key: 'ki-rush', name: 'Investida Ki', actionType: 'one', focusCost: 1, traits: ['uncommon', 'concentrate', 'focus', 'monk'], },
+        { key: 'qi-rush' },
       ],
     },
     abilities: [],

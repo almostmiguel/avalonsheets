@@ -111,6 +111,13 @@ function TraitList({ traits = [], values = {} }) {
 
 const entryRuleLabels = ['Requisitos', 'Requisito', 'Gatilho', 'Frequência', 'Pré-requisitos', 'Pré-requisito', 'Acesso', 'Custo'];
 
+function renderInlineMarkup(text) {
+  return String(text).split(/(\*\*.+?\*\*)/g).map((part, index) => {
+    const boldMatch = part.match(/^\*\*(.+)\*\*$/s);
+    return boldMatch ? <strong key={index}>{boldMatch[1]}</strong> : part;
+  });
+}
+
 function EntryDescription({ description }) {
   if (!description) return null;
 
@@ -129,18 +136,18 @@ function EntryDescription({ description }) {
   if (firstSentenceEnd >= 0) {
     const firstSentence = remainder.slice(0, firstSentenceEnd + 1);
     const fields = firstSentence.slice(0, -1).split(';').map(field => field.trim()).filter(Boolean);
-    const statStarts = /^(Alcance|Cone|Linha|Emanação|Área|Alvo|1 criatura|uma criatura|salvamento|componente|dura|o efeito dura|sustentado|toque|pessoal)\b/i;
+    const statStarts = /^(Alcance|Cone|Linha|Emanação|Área|Alvo|1 criatura|uma criatura|defesa|componente|dura|o efeito dura|sustentado|toque|pessoal)\b/i;
     const firstNonStatField = fields.findIndex(field => !statStarts.test(field));
     const metadataFields = firstNonStatField === -1 ? fields : fields.slice(0, firstNonStatField);
     if (metadataFields.length > 0) {
       statBlock = metadataFields.map(field => {
-        const labeled = field.match(/^(Alcance|Área|Alvo|salvamento|componente|dura)\s*:?[\s]+(.+)$/i);
+        const labeled = field.match(/^(Alcance|Área|Alvo|defesa|componente|dura)\s*:?[\s]+(.+)$/i);
         if (labeled) {
-          const labelMap = { alcance: 'Alcance', área: 'Área', alvo: 'Alvo', salvamento: 'Salvamento', componente: 'Componente', dura: 'Duração' };
+          const labelMap = { alcance: 'Alcance', área: 'Área', alvo: 'Alvo', defesa: 'Defesa', componente: 'Componente', dura: 'Duração' };
           return { label: labelMap[labeled[1].toLocaleLowerCase('pt-PT')] ?? labeled[1], value: labeled[2].replace(/^de\s+/i, '') };
         }
         if (/^(?:1|uma) criatura/i.test(field)) return { label: 'Alvo', value: field };
-        if (/^salvamento/i.test(field)) return { label: 'Salvamento', value: field.replace(/^salvamento\s*(?:de)?\s*/i, '') };
+        if (/^defesa/i.test(field)) return { label: 'Defesa', value: field.replace(/^defesa\s*(?:de)?\s*/i, '') };
         if (/^(?:o efeito )?dura/i.test(field)) return { label: 'Duração', value: field.replace(/^(?:o efeito )?dura\s*/i, '') };
         if (/^sustentado/i.test(field)) return { label: 'Duração', value: field };
         if (/^(Cone|Linha|Emanação|toque|pessoal)/i.test(field)) return { label: 'Área', value: field };
@@ -154,19 +161,38 @@ function EntryDescription({ description }) {
 
   const paragraphs = remainder.split(/\n\s*\n/).map(paragraph => paragraph.trim()).filter(Boolean);
   return <div className="entry-popup-description">
-    {ruleRows.length > 0 && <div className="entry-popup-ruleline">{ruleRows.map((row, index) => <span key={`${row.label}-${index}`}><strong>{row.label}</strong> {row.value}.</span>)}</div>}
+    {ruleRows.length > 0 && <div className="entry-popup-ruleline">{ruleRows.map((row, index) => <span key={`${row.label}-${index}`}><strong>{row.label}</strong> {renderInlineMarkup(row.value)}.</span>)}</div>}
     {ruleRows.length > 0 && <hr className="entry-popup-divider" />}
-    {statBlock.length > 0 && <div className="entry-popup-statblock">{statBlock.map((row, index) => <span key={`${row.label}-${index}`}>{row.label && <strong>{row.label} </strong>}{row.value}</span>)}</div>}
+    {statBlock.length > 0 && <div className="entry-popup-statblock">{statBlock.map((row, index) => <span key={`${row.label}-${index}`}>{row.label && <strong>{row.label} </strong>}{renderInlineMarkup(row.value)}</span>)}</div>}
     <div className="entry-popup-prose">{paragraphs.map((paragraph, index) => {
       const lines = paragraph.split('\n').map(line => line.trim()).filter(Boolean);
       const bulletStart = lines.findIndex(line => /^[-•]\s+/.test(line));
       const hasBulletBlock = bulletStart >= 0 && lines.slice(bulletStart).every(line => /^[-•]\s+/.test(line));
       if (hasBulletBlock) return <React.Fragment key={index}>
-        {bulletStart > 0 && <p>{lines.slice(0, bulletStart).join(' ')}</p>}
-        <ul>{lines.slice(bulletStart).map((line, lineIndex) => <li key={lineIndex}>{line.replace(/^[-•]\s+/, '')}</li>)}</ul>
+        {bulletStart > 0 && <p>{renderInlineMarkup(lines.slice(0, bulletStart).join(' '))}</p>}
+        <ul>{lines.slice(bulletStart).map((line, lineIndex) => <li key={lineIndex}>{renderInlineMarkup(line.replace(/^[-•]\s+/, ''))}</li>)}</ul>
       </React.Fragment>;
-      return <p key={index}>{paragraph.split('\n').map((line, lineIndex) => <React.Fragment key={lineIndex}>{lineIndex > 0 && <br />}{line.replace(/^[-•]\s+/, '')}</React.Fragment>)}</p>;
+      return <p key={index}>{paragraph.split('\n').map((line, lineIndex) => <React.Fragment key={lineIndex}>{lineIndex > 0 && <br />}{renderInlineMarkup(line.replace(/^[-•]\s+/, ''))}</React.Fragment>)}</p>;
     })}</div>
+  </div>;
+}
+
+function SpellOutcomeDetails({ entry }) {
+  const outcomes = [
+    ['criticalSuccess', 'Sucesso Crítico'],
+    ['success', 'Sucesso'],
+    ['failure', 'Falha'],
+    ['criticalFailure', 'Falha Crítica'],
+  ].filter(([key]) => entry.degreeOfSuccess?.[key]);
+  const heightened = entry.heightened ?? [];
+  if (!outcomes.length && !heightened.length) return null;
+
+  return <div className="entry-popup-spell-rules">
+    {outcomes.map(([key, label]) => <p key={key}><strong>{label}</strong> {renderInlineMarkup(entry.degreeOfSuccess[key])}</p>)}
+    {heightened.length > 0 && <>
+      <hr className="entry-popup-divider" />
+      {heightened.map((entry, index) => <p key={`${entry.level}-${index}`}><strong>Elevado ({entry.level})</strong> {renderInlineMarkup(entry.description)}</p>)}
+    </>}
   </div>;
 }
 
@@ -268,6 +294,7 @@ function EntryPopup({ entry, kind = 'Entrada', level, actionType, traits, metada
           {body}
           {hasItemProperties && entry.description && <hr className="entry-popup-weapon-divider" />}
           {entry.description && <EntryDescription description={entry.description} />}
+          <SpellOutcomeDetails entry={entry} />
           {footer}
         </div>
       </section>
@@ -369,12 +396,11 @@ function ResourcePips({ current, max, label, onChange }) {
   </span>;
 }
 
-function spellPopupProps(spell, level, spellcasting, kind = 'Feitiço') {
+function spellPopupProps(spell, level, kind = 'Feitiço') {
   const metadata = [];
   const addRow = (key, label) => {
     if (spell[key]) metadata.push({ label, value: spell[key] });
   };
-  const addRowValue = (label, value) => metadata.push({ label, value });
   const addInline = fields => {
     const inline = fields
       .filter(([key]) => spell[key])
@@ -385,9 +411,8 @@ function spellPopupProps(spell, level, spellcasting, kind = 'Feitiço') {
   addRow('requirements', 'Requisitos');
   addRow('trigger', 'Gatilho');
   addRow('cost', 'Custo');
-  if (spell.attack && Number.isFinite(spellcasting?.spellAttack)) addRowValue('Ataque', `+${spellcasting.spellAttack}`);
   addInline([['range', 'Alcance'], ['area', 'Área']]);
-  addInline([['targets', 'Alvos'], ['savingThrow', 'Salvamento']]);
+  addInline([['targets', 'Alvos'], ['defense', 'Defesa']]);
   addInline([['duration', 'Duração'], ['components', 'Componentes']]);
 
   return {
@@ -418,15 +443,15 @@ function SpellsView({ focusPoints, setFocusPoints, spellSlots, setSpellSlots }) 
       </section>}
       {cantrips.length > 0 && <section className="action-feature-group spell-feature-group" aria-label="Truques">
         <h3><span>Truques</span><small>ilimitados</small></h3>
-        {cantrips.map(spell => <ActionCard key={spell.key} action={spell} popup={spellPopupProps(spell, 1, spellcasting, 'Truque')} />)}
+        {cantrips.map(spell => <ActionCard key={spell.key} action={spell} popup={spellPopupProps(spell, 1, 'Truque')} />)}
       </section>}
       {spellRanks.map(({ rank, spells: rankSpells }) => <section className="action-feature-group spell-feature-group" aria-label={`Feitiços de ${rank}.º círculo`} key={rank}>
         <h3><span>Feitiços de {rank}.º círculo</span><ResourcePips current={spellSlots?.[rank] ?? 0} max={spellcasting.spellSlots.find(entry => entry.rank === rank)?.max ?? 0} label={`Espaços de ${rank}.º círculo`} onChange={value => setSpellSlots(current => ({ ...current, [rank]: value }))} /></h3>
-        {rankSpells.map(spell => <ActionCard key={spell.key} action={spell} popup={spellPopupProps(spell, rank, spellcasting)} />)}
+        {rankSpells.map(spell => <ActionCard key={spell.key} action={spell} popup={spellPopupProps(spell, rank)} />)}
       </section>)}
       {(focusMax > 0 || focusSpells.length > 0) && <section className="action-feature-group spell-feature-group focus-spell-group" aria-label="Pontos e feitiços de foco">
         <h3 className="focus-pool-title"><span>Feitiços de foco</span>{focusMax > 0 && <ResourcePips current={focusPoints} max={focusMax} label="Pontos de foco" onChange={setFocusPoints} />}</h3>
-        {focusSpells.map(spell => <ActionCard key={spell.key} action={spell} popup={spellPopupProps(spell, 1, spellcasting, 'Foco')} />)}
+        {focusSpells.map(spell => <ActionCard key={spell.key} action={spell} popup={spellPopupProps(spell, 1, 'Foco')} />)}
       </section>}
       {!focusMax && !focusSpells.length && !cantrips.length && !spellRanks.length && <p className="actions-empty">Esta personagem não tem feitiços registados.</p>}
     </div>

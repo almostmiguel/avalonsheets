@@ -93,18 +93,18 @@ const amiriCharacter = {
     },
     feats: {
       ancestry: [
-        { key: 'natural-ambition', name: 'Ambição Natural', traits: ['human'], level: 1, sourceName: 'Natural Ambition', },
+        { key: 'natural-ambition' },
       ],
       class: [
-        { key: 'raging-intimidation', name: 'Intimidação Enfurecida', traits: ['barbarian'], level: 1, sourceName: 'Raging Intimidation', },
-        { key: 'sudden-charge', name: 'Investida Súbita', traits: ['barbarian', 'flourish'], level: 1, sourceName: 'Sudden Charge', actionType: 'two', },
+        { key: 'raging-intimidation' },
+        { key: 'sudden-charge' },
       ],
       general: [
-        { key: 'diehard', name: 'Difícil de Matar', traits: ['general'], level: 1, sourceName: 'Diehard', },
+        { key: 'diehard' },
       ],
       skill: [
-        { key: 'intimidating-glare', name: 'Olhar Intimidante', traits: ['general', 'skill'], level: 1, sourceName: 'Intimidating Glare', },
-        { key: 'survey-wildlife', name: 'Procurar Vida Selvagem', traits: ['general', 'skill'], level: 1, sourceName: 'Survey Wildlife', },
+        { key: 'intimidating-glare' },
+        { key: 'survey-wildlife' },
       ],
     },
     grantedActions: [{ key: 'rage' }],
