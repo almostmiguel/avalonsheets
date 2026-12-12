@@ -1,10 +1,10 @@
 import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { characters } from '../data/characters.js';
-import { characterPalettes } from '../data/palettes.js';
 import { actionCategories } from '../data/actions.js';
 import { pf2eTraits } from '../data/traits.js';
 import { conditions } from '../data/conditions.js';
+import { getItemDefinition } from '../data/items.js';
 
 const CharacterContext = React.createContext(null);
 const useCharacter = () => React.useContext(CharacterContext);
@@ -31,7 +31,7 @@ function FrameCorners() {
   return <div className="frame-corners" aria-hidden="true">{Array.from({ length: 4 }, (_, index) => <span key={index} />)}</div>;
 }
 
-function TraitChip({ trait, index }) {
+function TraitChip({ trait, index, value }) {
   const [tooltip, setTooltip] = useState(false);
   const tooltipId = useId();
   const chipRef = useRef(null);
@@ -75,13 +75,13 @@ function TraitChip({ trait, index }) {
       ref={chipRef}
       style={{ animationDelay: `${index * 24}ms` }}
       tabIndex={0}
-      aria-label={`${trait.label}: ${trait.description}`}
+      aria-label={`${trait.label}${value ? ` ${value}` : ''}: ${trait.description}`}
       aria-describedby={tooltip ? tooltipId : undefined}
       onMouseEnter={showTooltip}
       onMouseLeave={() => setTooltip(null)}
       onFocus={showTooltip}
       onBlur={() => setTooltip(null)}
-    >{trait.label}</span>
+    >{trait.label}{value && <> {value}</>}</span>
     {tooltip && createPortal(<span
       id={tooltipId}
       ref={tooltipRef}
@@ -92,7 +92,7 @@ function TraitChip({ trait, index }) {
   </>;
 }
 
-function TraitList({ traits = [] }) {
+function TraitList({ traits = [], values = {} }) {
   if (!traits.length) return null;
   const rarityOrder = { common: 0, uncommon: 1, rare: 2, unique: 3 };
   const sortedTraits = [...traits].sort((a, b) => {
@@ -104,9 +104,175 @@ function TraitList({ traits = [] }) {
     {sortedTraits.map((key, index) => {
       const trait = pf2eTraits[key];
       if (!trait) return null;
-      return <TraitChip trait={trait} index={index} key={key} />;
+      return <TraitChip trait={trait} index={index} value={values[key]} key={key} />;
     })}
   </div>;
+}
+
+const entryRuleLabels = ['Requisitos', 'Requisito', 'Gatilho', 'Frequência', 'Pré-requisitos', 'Pré-requisito', 'Acesso', 'Custo'];
+
+function EntryDescription({ description }) {
+  if (!description) return null;
+
+  let remainder = description.trim();
+  const ruleRows = [];
+  const rulePattern = new RegExp(`^(${entryRuleLabels.join('|')}):\\s*([^\\.]+)\\.\\s*`);
+  let ruleMatch = rulePattern.exec(remainder);
+  while (ruleMatch) {
+    ruleRows.push({ label: ruleMatch[1], value: ruleMatch[2] });
+    remainder = remainder.slice(ruleMatch[0].length).trimStart();
+    ruleMatch = rulePattern.exec(remainder);
+  }
+
+  let statBlock = [];
+  const firstSentenceEnd = remainder.indexOf('. ');
+  if (firstSentenceEnd >= 0) {
+    const firstSentence = remainder.slice(0, firstSentenceEnd + 1);
+    const fields = firstSentence.slice(0, -1).split(';').map(field => field.trim()).filter(Boolean);
+    const statStarts = /^(Alcance|Cone|Linha|Emanação|Área|Alvo|1 criatura|uma criatura|salvamento|componente|dura|o efeito dura|sustentado|toque|pessoal)\b/i;
+    const firstNonStatField = fields.findIndex(field => !statStarts.test(field));
+    const metadataFields = firstNonStatField === -1 ? fields : fields.slice(0, firstNonStatField);
+    if (metadataFields.length > 0) {
+      statBlock = metadataFields.map(field => {
+        const labeled = field.match(/^(Alcance|Área|Alvo|salvamento|componente|dura)\s*:?[\s]+(.+)$/i);
+        if (labeled) {
+          const labelMap = { alcance: 'Alcance', área: 'Área', alvo: 'Alvo', salvamento: 'Salvamento', componente: 'Componente', dura: 'Duração' };
+          return { label: labelMap[labeled[1].toLocaleLowerCase('pt-PT')] ?? labeled[1], value: labeled[2].replace(/^de\s+/i, '') };
+        }
+        if (/^(?:1|uma) criatura/i.test(field)) return { label: 'Alvo', value: field };
+        if (/^salvamento/i.test(field)) return { label: 'Salvamento', value: field.replace(/^salvamento\s*(?:de)?\s*/i, '') };
+        if (/^(?:o efeito )?dura/i.test(field)) return { label: 'Duração', value: field.replace(/^(?:o efeito )?dura\s*/i, '') };
+        if (/^sustentado/i.test(field)) return { label: 'Duração', value: field };
+        if (/^(Cone|Linha|Emanação|toque|pessoal)/i.test(field)) return { label: 'Área', value: field };
+        return { label: '', value: field };
+      });
+      remainder = metadataFields.length === fields.length
+        ? remainder.slice(firstSentenceEnd + 2).trimStart()
+        : `${fields.slice(metadataFields.length).join('; ')}${remainder.slice(firstSentenceEnd + 1)}`.trimStart();
+    }
+  }
+
+  const paragraphs = remainder.split(/\n\s*\n/).map(paragraph => paragraph.trim()).filter(Boolean);
+  return <div className="entry-popup-description">
+    {ruleRows.length > 0 && <div className="entry-popup-ruleline">{ruleRows.map((row, index) => <span key={`${row.label}-${index}`}><strong>{row.label}</strong> {row.value}.</span>)}</div>}
+    {ruleRows.length > 0 && <hr className="entry-popup-divider" />}
+    {statBlock.length > 0 && <div className="entry-popup-statblock">{statBlock.map((row, index) => <span key={`${row.label}-${index}`}>{row.label && <strong>{row.label} </strong>}{row.value}</span>)}</div>}
+    <div className="entry-popup-prose">{paragraphs.map((paragraph, index) => {
+      const lines = paragraph.split('\n').map(line => line.trim()).filter(Boolean);
+      const bulletStart = lines.findIndex(line => /^[-•]\s+/.test(line));
+      const hasBulletBlock = bulletStart >= 0 && lines.slice(bulletStart).every(line => /^[-•]\s+/.test(line));
+      if (hasBulletBlock) return <React.Fragment key={index}>
+        {bulletStart > 0 && <p>{lines.slice(0, bulletStart).join(' ')}</p>}
+        <ul>{lines.slice(bulletStart).map((line, lineIndex) => <li key={lineIndex}>{line.replace(/^[-•]\s+/, '')}</li>)}</ul>
+      </React.Fragment>;
+      return <p key={index}>{paragraph.split('\n').map((line, lineIndex) => <React.Fragment key={lineIndex}>{lineIndex > 0 && <br />}{line.replace(/^[-•]\s+/, '')}</React.Fragment>)}</p>;
+    })}</div>
+  </div>;
+}
+
+function EntryMetadata({ metadata = [] }) {
+  if (!metadata?.length) return null;
+  return <div className="entry-popup-metadata">{metadata.map((row, index) => row.inline
+    ? <div className="entry-popup-metadata-inline" key={index}>{row.inline.map((item, itemIndex) => <React.Fragment key={item.label}>
+      {itemIndex > 0 && <i aria-hidden="true">•</i>}
+      <span><strong>{item.label}</strong>{item.value && <> {item.value}</>}</span>
+    </React.Fragment>)}</div>
+    : <div className="entry-popup-metadata-row" key={index}><strong>{row.label}</strong>{row.value && <> {row.value}</>}</div>)}</div>;
+}
+
+function EntryPopup({ entry, kind = 'Entrada', level, actionType, traits, metadata = [], trigger, triggerClassName = 'entry-popup-trigger', body, footer }) {
+  const [isOpen, setIsOpen] = useState(false);
+  const triggerRef = useRef(null);
+  const popupRef = useRef(null);
+  const popupId = useId();
+  const titleId = useId();
+  const twoHandDie = entry.weaponStats?.twoHandDie?.match(/d(\d+)/)?.[1]
+    ?? entry.weaponAttack?.twoHandDamage?.match(/\d+d(\d+)/)?.[1]
+    ?? entry.weaponStats?.twoHandDamage?.match(/\d+d(\d+)/)?.[1];
+  const traitValues = twoHandDie ? { twoHand: `d${twoHandDie}` } : {};
+  const hasItemProperties = metadata.length > 0 || Boolean(entry.weaponAttack || entry.weaponStats && (
+    entry.weaponStats.damage || entry.weaponStats.range || entry.weaponStats.category || entry.weaponStats.group ||
+    entry.weaponStats.price || entry.weaponStats.bulk || entry.weaponStats.hands
+  ));
+
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const focusFrame = requestAnimationFrame(() => popupRef.current?.focus());
+    const handleDialogKeys = event => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        close();
+        return;
+      }
+      if (event.key !== 'Tab') return;
+      const focusable = [...(popupRef.current?.querySelectorAll('button:not(:disabled), a[href], [tabindex]:not([tabindex="-1"])') ?? [])];
+      if (!focusable.length) {
+        event.preventDefault();
+        popupRef.current?.focus();
+        return;
+      }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (document.activeElement === popupRef.current) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+      } else if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener('keydown', handleDialogKeys);
+    return () => {
+      cancelAnimationFrame(focusFrame);
+      document.removeEventListener('keydown', handleDialogKeys);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [isOpen]);
+
+  const close = () => {
+    setIsOpen(false);
+    requestAnimationFrame(() => triggerRef.current?.focus());
+  };
+
+  return <>
+    <button ref={triggerRef} type="button" className={triggerClassName} aria-haspopup="dialog" aria-expanded={isOpen} aria-controls={isOpen ? popupId : undefined} onClick={() => setIsOpen(true)}>{trigger}</button>
+    {isOpen && createPortal(<div className="entry-popup-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) close(); }}>
+      <section ref={popupRef} id={popupId} className="entry-popup" role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}>
+        <header className="entry-popup-header">
+          <div className="entry-popup-title-row">
+            <h2 id={titleId}>{entry.name}{actionType && <span className="entry-popup-title-action"><ActionIcon type={actionType} /></span>}</h2>
+            {kind && <div className="entry-popup-kind">{kind}{level !== undefined && level !== null && <span> {level}</span>}</div>}
+          </div>
+        </header>
+        <div className="entry-popup-content">
+          {traits?.length > 0 && <TraitList traits={traits} values={traitValues} />}
+          {(entry.weaponStats || entry.weaponAttack) && <div className="entry-popup-weapon">
+            {entry.weaponAttack
+              ? <WeaponAttackDetails attack={entry.weaponAttack} combat={entry.weaponCombat} />
+              : entry.weaponStats?.damage && <div className="entry-popup-weapon-combat"><div><strong>Dano</strong><span>{entry.weaponStats.damage}</span></div></div>}
+            {entry.weaponStats?.range && <div className="entry-popup-weapon-combat">
+              <div><strong>Alcance</strong><span>{entry.weaponStats.range}</span></div>
+              <div><strong>Recarregar</strong><span>{entry.weaponStats.reload ? `${entry.weaponStats.reload} ${entry.weaponStats.reload === 1 ? 'ação' : 'ações'}` : '—'}</span></div>
+            </div>}
+            {(entry.weaponStats?.category || entry.weaponStats?.group) && <div className="entry-popup-item-classification">
+              {entry.weaponStats.category && <div><strong>Categoria</strong><span>{entry.weaponStats.category}</span></div>}
+              {entry.weaponStats.group && <div><strong>Grupo</strong><span>{entry.weaponStats.group}</span></div>}
+            </div>}
+          </div>}
+          <EntryMetadata metadata={metadata} />
+          {body}
+          {hasItemProperties && entry.description && <hr className="entry-popup-weapon-divider" />}
+          {entry.description && <EntryDescription description={entry.description} />}
+          {footer}
+        </div>
+      </section>
+    </div>, document.body)}
+  </>;
 }
 
 function useAnimatedDisclosure(initialOpen = false) {
@@ -134,55 +300,58 @@ function useAnimatedDisclosure(initialOpen = false) {
   return { isOpen, contentRef, toggle };
 }
 
-function TalentCard({ talent }) {
-  const { isOpen, contentRef, toggle } = useAnimatedDisclosure();
-  return <details className="talent-card" key={talent.key} open={isOpen}>
-    <summary aria-expanded={isOpen} onClick={toggle}>
-      <span className="talent-expand-mark" aria-hidden="true">+</span>
-      <span className="talent-heading-text">
-        <strong>{talent.name}</strong>
-        {talent.actionType && <span className="talent-actions"><ActionIcon type={talent.actionType} /></span>}
-        <small>Nível {talent.level}</small>
-      </span>
-    </summary>
-    {isOpen && <div className="talent-card-content" ref={contentRef}>
-      <TraitList traits={talent.traits} />
-      <p>{talent.description}</p>
-      <span className="talent-source-name">{talent.sourceName}</span>
-    </div>}
-  </details>;
+function featPopupProps(feat, popupKind) {
+  return { entry: feat, kind: popupKind, level: feat.level, actionType: feat.actionType, traits: feat.traits };
 }
 
-function TalentsView() {
-  const character = useCharacter();
-  const sortByPortugueseName = talents => [...talents].sort((left, right) => left.name.localeCompare(right.name, 'pt-PT'));
-  const sections = [
-    { key: 'class', title: 'Talentos de classe', talents: sortByPortugueseName(character.talents.class) },
-    { key: 'ancestry', title: 'Talentos de ancestralidade', talents: sortByPortugueseName(character.talents.ancestry) },
-    { key: 'general', title: 'Talentos gerais', talents: sortByPortugueseName(character.talents.general) },
-    { key: 'skill', title: 'Talentos de perícia', talents: sortByPortugueseName(character.talents.skill) },
-  ];
-  const heritageAbilities = sortByPortugueseName(character.talents.heritageAbilities ?? []);
-  const ancestryAbilities = sortByPortugueseName(character.talents.ancestryAbilities ?? []);
+function FeatCard({ feat, kind = 'Talento' }) {
+  const popupKind = kind.startsWith('Habilidade') ? 'Habilidade' : 'Talento';
+  return <div className="feat-card" key={feat.key}>
+    <EntryPopup {...featPopupProps(feat, popupKind)} triggerClassName="entry-popup-trigger feat-card-trigger" trigger={<>
+      <span className="feat-expand-mark" aria-hidden="true">+</span>
+      <span className="feat-heading-text">
+        <strong>{feat.name}</strong>
+        {feat.actionType && <span className="feat-actions"><ActionIcon type={feat.actionType} /></span>}
+        <small>Nível {feat.level}</small>
+      </span>
+    </>} />
+  </div>;
+}
 
-  return <section className="talents-view tab-view-enter" aria-label={`Talentos de ${character.name}`}>
+function FeatsView() {
+  const character = useCharacter();
+  const sortByPortugueseName = feats => [...feats].sort((left, right) => left.name.localeCompare(right.name, 'pt-PT'));
+  const sections = [
+    { key: 'class', title: 'Talentos de classe', feats: sortByPortugueseName(character.feats.class) },
+    { key: 'ancestry', title: 'Talentos de ancestralidade', feats: sortByPortugueseName(character.feats.ancestry) },
+    { key: 'general', title: 'Talentos gerais', feats: sortByPortugueseName(character.feats.general) },
+    { key: 'skill', title: 'Talentos de perícia', feats: sortByPortugueseName(character.feats.skill) },
+  ];
+  const heritageFeatures = sortByPortugueseName(character.feats.heritageFeatures ?? []);
+  const ancestryFeatures = sortByPortugueseName(character.feats.ancestryFeatures ?? []);
+
+  return <section className="feats-view tab-view-enter" aria-label={`Talentos de ${character.name}`}>
     <h2 className="section-title">Talentos</h2>
-    <div className="talents-grid">
-      {sections.map(section => <section className="talent-category" key={section.key} aria-label={section.title}>
+    <div className="feats-grid">
+      {sections.map(section => <section className="feat-category" key={section.key} aria-label={section.title}>
         <h3>{section.title}</h3>
-        <div className="talent-list">
-          {section.talents.map(talent => <TalentCard talent={talent} key={talent.key} />)}
-          {section.key === 'ancestry' && heritageAbilities.length > 0 && <>
-            <h4 className="talent-subheading">Habilidades de herança</h4>
-            {heritageAbilities.map(ability => <TalentCard talent={ability} key={ability.key} />)}
+        <div className="feat-list">
+          {section.feats.map(feat => <FeatCard feat={feat} kind={section.title} key={feat.key} />)}
+          {section.key === 'ancestry' && heritageFeatures.length > 0 && <>
+            <h4 className="feat-subheading">Habilidades de herança</h4>
+            {heritageFeatures.map(ability => <FeatCard feat={ability} kind="Habilidade de herança" key={ability.key} />)}
           </>}
-          {section.key === 'ancestry' && ancestryAbilities.length > 0 && <>
-            <h4 className="talent-subheading">Habilidades de ancestralidade</h4>
-            {ancestryAbilities.map(ability => <TalentCard talent={ability} key={ability.key} />)}
+          {section.key === 'ancestry' && ancestryFeatures.length > 0 && <>
+            <h4 className="feat-subheading">Habilidades de ancestralidade</h4>
+            {ancestryFeatures.map(ability => <FeatCard feat={ability} kind="Habilidade de ancestralidade" key={ability.key} />)}
           </>}
-          {section.key === 'class' && character.talents.classAbilities.length > 0 && <>
-            <h4 className="talent-subheading">Habilidades de classe</h4>
-            {sortByPortugueseName(character.talents.classAbilities).map(ability => <TalentCard talent={ability} key={ability.key} />)}
+          {section.key === 'class' && character.feats.classFeatures.length > 0 && <>
+            <h4 className="feat-subheading">Habilidades de classe</h4>
+            {sortByPortugueseName(character.feats.classFeatures).map(ability => <FeatCard feat={ability} kind="Habilidade de classe" key={ability.key} />)}
+          </>}
+          {section.key === 'class' && character.feats.classOptionFeatures?.length > 0 && <>
+            <h4 className="feat-subheading">{character.classOptionLabel}</h4>
+            {sortByPortugueseName(character.feats.classOptionFeatures).map(option => <FeatCard feat={option} kind={character.classOptionLabel} key={option.key} />)}
           </>}
         </div>
       </section>)}
@@ -198,6 +367,37 @@ function ResourcePips({ current, max, label, onChange }) {
       return <button type="button" className={`resource-pip${available ? ' available' : ''}`} key={index} aria-label={`${label} ${index + 1}: ${available ? 'disponível' : 'gasto'}`} aria-pressed={available} title={`${label} ${index + 1} · ${available ? 'disponível' : 'gasto'}`} onClick={() => onChange(nextValue)} />;
     })}
   </span>;
+}
+
+function spellPopupProps(spell, level, spellcasting, kind = 'Feitiço') {
+  const metadata = [];
+  const addRow = (key, label) => {
+    if (spell[key]) metadata.push({ label, value: spell[key] });
+  };
+  const addRowValue = (label, value) => metadata.push({ label, value });
+  const addInline = fields => {
+    const inline = fields
+      .filter(([key]) => spell[key])
+      .map(([key, label]) => ({ label, value: spell[key] }));
+    if (inline.length) metadata.push({ inline });
+  };
+
+  addRow('requirements', 'Requisitos');
+  addRow('trigger', 'Gatilho');
+  addRow('cost', 'Custo');
+  if (spell.attack && Number.isFinite(spellcasting?.spellAttack)) addRowValue('Ataque', `+${spellcasting.spellAttack}`);
+  addInline([['range', 'Alcance'], ['area', 'Área']]);
+  addInline([['targets', 'Alvos'], ['savingThrow', 'Salvamento']]);
+  addInline([['duration', 'Duração'], ['components', 'Componentes']]);
+
+  return {
+    entry: spell,
+    kind,
+    level: level ?? spell.rank,
+    actionType: spell.actionType,
+    traits: spell.traits,
+    metadata,
+  };
 }
 
 function SpellsView({ focusPoints, setFocusPoints, spellSlots, setSpellSlots }) {
@@ -218,15 +418,15 @@ function SpellsView({ focusPoints, setFocusPoints, spellSlots, setSpellSlots }) 
       </section>}
       {cantrips.length > 0 && <section className="action-feature-group spell-feature-group" aria-label="Truques">
         <h3><span>Truques</span><small>ilimitados</small></h3>
-        {cantrips.map(spell => <ActionCard key={spell.key} action={spell} />)}
+        {cantrips.map(spell => <ActionCard key={spell.key} action={spell} popup={spellPopupProps(spell, 1, spellcasting, 'Truque')} />)}
       </section>}
       {spellRanks.map(({ rank, spells: rankSpells }) => <section className="action-feature-group spell-feature-group" aria-label={`Feitiços de ${rank}.º círculo`} key={rank}>
         <h3><span>Feitiços de {rank}.º círculo</span><ResourcePips current={spellSlots?.[rank] ?? 0} max={spellcasting.spellSlots.find(entry => entry.rank === rank)?.max ?? 0} label={`Espaços de ${rank}.º círculo`} onChange={value => setSpellSlots(current => ({ ...current, [rank]: value }))} /></h3>
-        {rankSpells.map(spell => <ActionCard key={spell.key} action={spell} />)}
+        {rankSpells.map(spell => <ActionCard key={spell.key} action={spell} popup={spellPopupProps(spell, rank, spellcasting)} />)}
       </section>)}
       {(focusMax > 0 || focusSpells.length > 0) && <section className="action-feature-group spell-feature-group focus-spell-group" aria-label="Pontos e feitiços de foco">
         <h3 className="focus-pool-title"><span>Feitiços de foco</span>{focusMax > 0 && <ResourcePips current={focusPoints} max={focusMax} label="Pontos de foco" onChange={setFocusPoints} />}</h3>
-        {focusSpells.map(spell => <ActionCard key={spell.key} action={spell} />)}
+        {focusSpells.map(spell => <ActionCard key={spell.key} action={spell} popup={spellPopupProps(spell, 1, spellcasting, 'Foco')} />)}
       </section>}
       {!focusMax && !focusSpells.length && !cantrips.length && !spellRanks.length && <p className="actions-empty">Esta personagem não tem feitiços registados.</p>}
     </div>
@@ -242,22 +442,21 @@ function ActionIcon({ type }) {
   return <span className="pf2e-action-glyph" role="img" aria-label={label} title={label}>{glyphs[type] ?? glyphs.one}</span>;
 }
 
-function ActionCard({ action, onAction, actionLabel, actionActive = false, actionDisabled = false }) {
-  const { isOpen, contentRef, toggle } = useAnimatedDisclosure();
-  return <details className="action-card" open={isOpen}>
-    <summary aria-expanded={isOpen} onClick={toggle}>
-      <span className="action-expand-mark" aria-hidden="true">+</span>
-      <span className="action-card-name">{action.name}</span>
-      <ActionIcon type={action.actionType} />
-    </summary>
-    {isOpen && <div className="action-card-content" ref={contentRef}>
-      <TraitList traits={action.traits} />
-      <p>{action.description}</p>
-      {onAction && <div className="action-card-controls">
-        <button type="button" className={`action-state-button${actionActive ? ' active' : ''}`} onClick={onAction} aria-pressed={actionActive} disabled={actionDisabled}>{actionLabel}</button>
-      </div>}
-    </div>}
-  </details>;
+function ActionCard({ action, onAction, actionLabel, actionActive = false, actionDisabled = false, kind, level, metadata = [], popup, trailing }) {
+  const footer = onAction && <div className="action-card-controls">
+    <button type="button" className={`action-state-button${actionActive ? ' active' : ''}`} onClick={onAction} aria-pressed={actionActive} disabled={actionDisabled}>{actionLabel}</button>
+  </div>;
+  const popupProps = popup ?? { entry: action, kind: kind ?? null, level: level ?? action.rank, actionType: action.actionType, traits: action.traits, metadata };
+  return <div className="feat-card action-card">
+    <EntryPopup {...popupProps} triggerClassName="entry-popup-trigger feat-card-trigger action-card-trigger" trigger={<>
+      <span className="feat-expand-mark" aria-hidden="true">+</span>
+      <span className="feat-heading-text">
+        <strong>{action.name}</strong>
+        {action.actionType && <span className="feat-actions"><ActionIcon type={action.actionType} /></span>}
+        {trailing && <small>{trailing}</small>}
+      </span>
+    </>} footer={footer} />
+  </div>;
 }
 
 function ActionCategory({ category }) {
@@ -284,18 +483,6 @@ function MechanicsGroup() {
   </section>;
 }
 
-function WeaponAttackCard({ name, children }) {
-  const { isOpen, contentRef, toggle } = useAnimatedDisclosure();
-  return <details className="action-card weapon-attack-card" open={isOpen}>
-    <summary aria-expanded={isOpen} onClick={toggle}>
-      <span className="action-expand-mark" aria-hidden="true">+</span>
-      <span className="action-card-name">{name}</span>
-      <ActionIcon type="one" />
-    </summary>
-    {isOpen && <div className="weapon-attack-body" ref={contentRef}>{children}</div>}
-  </details>;
-}
-
 function getActionableInventoryItems(inventory) {
   return inventory.worn.filter(item => {
     const traits = item.traits ?? [];
@@ -305,155 +492,106 @@ function getActionableInventoryItems(inventory) {
   });
 }
 
-function ItemActionsGroup({ items }) {
+function ItemActionsGroup({ items, weaponCombat }) {
   if (!items.length) return null;
   return <section className="action-feature-group" aria-label="Itens com ações">
     <h3>Itens</h3>
-    {items.map(item => <ActionCard key={item.key} action={{
-      name: `${item.name} ×${item.quantity ?? 1}`,
-      actionType: item.actionType ?? 'one',
-      traits: item.traits,
-      description: item.description,
-    }} />)}
+    {items.map(item => <InventoryItem item={item} weaponCombat={weaponCombat} asActionCard key={item.key} />)}
   </section>;
 }
 
-function getActionTalentEntries(character) {
-  const { talents } = character;
-  return [
-    ...(talents.classAbilities ?? []),
-    ...(talents.heritageAbilities ?? []),
-    ...(talents.ancestryAbilities ?? []),
-    ...(talents.class ?? []),
-    ...(talents.ancestry ?? []),
-    ...(talents.general ?? []),
-    ...(talents.skill ?? []),
-  ].filter(entry => entry.actionType || entry.isSpellcastingAbility);
+function getActionFeatEntries(character) {
+  const { feats } = character;
+  const sources = [
+    [feats.classFeatures, 'Habilidade'],
+    [feats.heritageFeatures, 'Habilidade'],
+    [feats.ancestryFeatures, 'Habilidade'],
+    [feats.class, 'Talento'],
+    [feats.ancestry, 'Talento'],
+    [feats.general, 'Talento'],
+    [feats.skill, 'Talento'],
+  ];
+  const fromFeats = sources.flatMap(([entries = [], popupKind]) => entries
+    .filter(entry => entry.actionType || entry.isSpellcastingAbility)
+    .map(entry => ({ action: entry, source: 'feat', popup: featPopupProps(entry, popupKind) })));
+  const granted = (character.grantedActions ?? []).map(entry => ({
+    action: entry,
+    source: 'granted',
+    popup: { entry, kind: null, level: null, actionType: entry.actionType, traits: entry.traits },
+  }));
+  return [...granted, ...fromFeats];
 }
 
-function ActionsView({ isRaging, toggleRage, isTwoHanded, setIsTwoHanded, tigerStanceActive, setTigerStanceActive, inventory, equippedItems, attackPenalties, attackCircumstancePenalty, strengthDamagePenalty }) {
+function calculateWeaponAttack(attack, combat = {}) {
+  const attackPenalty = (combat.attackPenalties?.[attack.ability ?? 'str'] ?? 0) + (combat.attackCircumstancePenalty ?? 0);
+  const mapStep = attack.traits?.includes('agile') ? 4 : 5;
+  const map = (attack.map ?? [attack.bonus, attack.bonus - mapStep, attack.bonus - mapStep * 2]).map(value => value - attackPenalty);
+  const twoHanded = Boolean(combat.isTwoHanded && attack.twoHandDamage);
+  let formula = twoHanded ? attack.twoHandDamage : attack.damage;
+  const bonusMatch = formula.match(/^(.*?)(?:\s*([+-])\s*(\d+))?$/);
+  if (bonusMatch) {
+    const dice = bonusMatch[1].trim();
+    let bonus = bonusMatch[3] ? Number(bonusMatch[3]) * (bonusMatch[2] === '-' ? -1 : 1) : 0;
+    if ((attack.damageAbility ?? 'str') === 'str') bonus -= combat.strengthDamagePenalty ?? 0;
+    if (combat.isRaging && (!attack.requiresEquipped || combat.isEquipped) && attack.isMelee && (attack.damageAbility ?? 'str') === 'str') {
+      const giantInstinctLargeStrike = combat.giantInstinct && attack.isOversizedWeapon;
+      const giantDamage = 6;
+      const rageBonus = giantInstinctLargeStrike ? giantDamage : 2;
+      const adjustedRageBonus = attack.traits?.includes('agile') ? Math.floor(rageBonus / 2) : rageBonus;
+      bonus += adjustedRageBonus;
+    }
+    formula = bonus > 0 ? dice + ' + ' + bonus : bonus < 0 ? dice + ' - ' + Math.abs(bonus) : dice;
+  }
+  return { map, damage: formula };
+}
+
+function WeaponAttackDetails({ attack, combat = {} }) {
+  const { map, damage } = calculateWeaponAttack(attack, combat);
+  const toggleTwoHanded = combat.setIsTwoHanded;
+  const damageLabel = attack.damageType;
+  return <div className="entry-popup-weapon-combat">
+    <div><strong>Ataque</strong><span>{map.map(value => (value >= 0 ? '+' : '') + value).join(' / ')}</span></div>
+    <div className="entry-popup-weapon-damage"><strong>Dano</strong><span>{damage} {damageLabel}</span>
+      {attack.twoHandDamage && toggleTwoHanded && <button type="button" className={'weapon-grip-toggle compact' + (combat.isTwoHanded ? ' active' : '')} onClick={() => toggleTwoHanded(value => !value)} aria-label={combat.isTwoHanded ? 'Empunhar com uma m&#227;o' : 'Empunhar com duas m&#227;os'} aria-pressed={Boolean(combat.isTwoHanded)} title={combat.isTwoHanded ? 'Empunhar com uma m&#227;o' : 'Empunhar com duas m&#227;os'}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3 21 10l-2 2-2-2-8 8-3-3 8-8-2-2 2-2Z" /><path d="m4 17 3 3-2 1-3-3 2-1Z" /><path d="M4 13 2 11M8 21l-2 2" /></svg>
+      </button>}
+    </div>
+  </div>;
+}
+
+function getWeaponAttackEntries(character, inventory, equippedItems, tigerStanceActive) {
+  const inventoryWeapons = inventory.worn
+    .filter(item => item.equipmentType === 'weapon' && equippedItems[item.key])
+    .map(item => ({ item, attack: resolveWeaponAttack(character, item) }))
+    .filter(entry => entry.attack);
+  const unarmedItem = getItemDefinition({ key: 'unarmed' });
+  const unarmed = { item: unarmedItem, attack: resolveWeaponAttack(character, unarmedItem) };
+  const grantedAttacks = (character.grantedAttacks ?? [])
+    .filter(attack => !attack.requires || (attack.requires === 'tigerStanceActive' && tigerStanceActive))
+    .map(attack => {
+    const item = getItemDefinition({ key: attack.itemKey ?? attack.key, ...attack });
+    return { item, attack: resolveWeaponAttack(character, item, attack) };
+  });
+  return [...inventoryWeapons, unarmed, ...grantedAttacks];
+}
+
+function ActionsView({ isRaging, toggleRage, isTwoHanded, setIsTwoHanded, tigerStanceActive, setTigerStanceActive, inventory, equippedItems, weaponCombat }) {
   const character = useCharacter();
   const itemActions = getActionableInventoryItems(inventory);
-  const talentActions = getActionTalentEntries(character);
-  if (character.id === 'sajan') {
-    const activeAttacks = (character.weaponAttacks ?? []).filter(attack => {
-      if (attack.key === 'tiger-claw' && !tigerStanceActive) return false;
-      if (!attack.itemKey) return true;
-      return inventory.worn.some(item => item.key === attack.itemKey) && Boolean(equippedItems[attack.itemKey]);
-    });
-    return <section className="actions-view tab-view-enter" aria-label={`Ações de ${character.name}`}>
-      <h2 className="section-title">Ações</h2>
-      <div className="actions-scroll">
-        <section className="action-feature-group" aria-label="Ataques com arma">
-          <h3>Ataques com arma</h3>
-          {activeAttacks.map(attack => {
-            const penalty = attackPenalties[attack.ability ?? 'dex'] + attackCircumstancePenalty;
-            const map = (attack.map ?? [attack.bonus, attack.bonus - 5, attack.bonus - 10]).map(value => value - penalty);
-            const damage = attack.damage.replace(/([+-])\s*(\d+)$/, (_, sign, amount) => {
-              const adjusted = Number(amount) - ((attack.damageAbility ?? 'str') === 'str' ? strengthDamagePenalty : 0);
-              return adjusted < 0 ? `- ${Math.abs(adjusted)}` : `${sign} ${adjusted}`;
-            });
-            return <WeaponAttackCard name={attack.name} key={attack.key}>
-              <TraitList traits={attack.traits} />
-              <div className="weapon-attack-stats">
-                <div><span>Bónus de ataque</span><strong>{map.map(value => `${value >= 0 ? '+' : ''}${value}`).join(' / ')}</strong></div>
-                <div><span>Dano {attack.damageType}</span><strong>{damage}</strong></div>
-              </div>
-            </WeaponAttackCard>;
-          })}
-          {!activeAttacks.length && <p className="actions-empty">Equipa uma arma no inventário para a mostrar aqui.</p>}
-        </section>
-        {talentActions.length > 0 && <section className="action-feature-group" aria-label="Talentos e habilidades com a&#231;&#245;es">
-          <h3>Talentos e habilidades</h3>
-          {talentActions.map(action => <ActionCard key={action.key} action={action} onAction={action.key === 'tiger-stance' ? () => setTigerStanceActive(active => !active) : undefined} actionLabel={tigerStanceActive ? 'Sair da postura' : 'Assumir postura'} actionActive={action.key === 'tiger-stance' && tigerStanceActive} />)}
-        </section>}
-        <ItemActionsGroup items={itemActions} />
-        <div className="action-categories"><MechanicsGroup /></div>
-      </div>
-    </section>;
-  }
-  if (character.id === 'seoni' || character.id === 'lem') {
-    const activeAttacks = (character.weaponAttacks ?? []).filter(attack => inventory.worn.some(item => item.key === attack.itemKey) && Boolean(equippedItems[attack.itemKey]));
-    return <section className="actions-view tab-view-enter" aria-label={`Ações de ${character.name}`}>
-      <h2 className="section-title">Ações</h2>
-      <div className="actions-scroll">
-        <section className="action-feature-group" aria-label="Ataques com arma">
-          <h3>Ataques com arma</h3>
-          {activeAttacks.map(attack => {
-            const penalty = attackPenalties[attack.ability ?? 'dex'] + attackCircumstancePenalty;
-            const map = (attack.map ?? [attack.bonus, attack.bonus - 5, attack.bonus - 10]).map(value => value - penalty);
-            return <WeaponAttackCard name={attack.name} key={attack.key}>
-              <TraitList traits={attack.traits ?? []} />
-              <div className="weapon-attack-stats">
-                <div><span>Bónus de ataque</span><strong>{map.map(value => `${value >= 0 ? '+' : ''}${value}`).join(' / ')}</strong></div>
-                <div className={attack.twoHandDamage ? 'weapon-damage-row' : undefined}>
-                  <span>Dano {attack.damageType}</span>
-                  <span className={attack.twoHandDamage ? 'weapon-attack-damage-value' : undefined}>
-                    <strong>{isTwoHanded && attack.twoHandDamage ? attack.twoHandDamage : attack.damage}</strong>
-                    {attack.twoHandDamage && <button type="button" className={`weapon-grip-toggle compact${isTwoHanded ? ' active' : ''}`} onClick={() => setIsTwoHanded(value => !value)} aria-label={isTwoHanded ? 'Empunhar bastão com uma mão' : 'Empunhar bastão com duas mãos'} aria-pressed={isTwoHanded} title={isTwoHanded ? 'Empunhar com uma mão' : 'Empunhar com duas mãos'}>
-                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3 21 10l-2 2-2-2-8 8-3-3 8-8-2-2 2-2Z" /><path d="m4 17 3 3-2 1-3-3 2-1Z" /><path d="M4 13 2 11M8 21l-2 2" /></svg>
-                    </button>}
-                  </span>
-                </div>
-              </div>
-            </WeaponAttackCard>;
-          })}
-        </section>
-        {talentActions.length > 0 && <section className="action-feature-group" aria-label="Talentos e habilidades com a&#231;&#245;es">
-          <h3>Talentos e habilidades</h3>
-          {talentActions.map(action => <ActionCard key={action.key} action={action} />)}
-        </section>}
-        <ItemActionsGroup items={itemActions} />
-        <div className="action-categories"><MechanicsGroup /></div>
-      </div>
-    </section>;
-  }
-  const swordDamageBonus = 4 - strengthDamagePenalty + (isRaging ? 6 : 0);
-  const thrownDamageBonus = 4 - strengthDamagePenalty;
-  const fistDamageBonus = 4 - strengthDamagePenalty + (isRaging ? 1 : 0);
-  const damageText = value => value >= 0 ? `+ ${value}` : `− ${Math.abs(value)}`;
-  const swordEquipped = inventory.worn.some(item => item.key === 'bastard-sword') && Boolean(equippedItems['bastard-sword']);
-  const javelinEquipped = inventory.worn.some(item => item.key === 'javelin') && Boolean(equippedItems.javelin);
-  const swordAttack = 7 - attackPenalties.str - attackCircumstancePenalty;
-  const javelinAttack = 5 - attackPenalties.dex - attackCircumstancePenalty;
-  const fistAttack = 7 - attackPenalties.str - attackCircumstancePenalty;
-  return <section className="actions-view tab-view-enter" aria-label={`Ações de ${character.name}`}>
-    <h2 className="section-title">Ações</h2>
+  const featActions = getActionFeatEntries(character);
+  const attackEntries = getWeaponAttackEntries(character, inventory, equippedItems, tigerStanceActive);
+  return <section className="actions-view tab-view-enter" aria-label={'A&#231;&#245;es de ' + character.name}>
+    <h2 className="section-title">A&#231;&#245;es</h2>
     <div className="actions-scroll">
       <section className="action-feature-group" aria-label="Ataques com arma">
         <h3>Ataques com arma</h3>
-        {swordEquipped && <WeaponAttackCard name="Espada bastarda Grande">
-          <TraitList traits={['twoHand']} />
-          <div className="weapon-attack-stats">
-            <div><span>B&#243;nus de ataque</span><strong>{swordAttack >= 0 ? '+' : ''}{swordAttack} / {swordAttack - 5} / {swordAttack - 10}</strong></div>
-            <div className="weapon-damage-row"><span>Dano cortante</span><span className="weapon-attack-damage-value"><strong>1d{isTwoHanded ? 12 : 8} {damageText(swordDamageBonus)}</strong><button type="button" className={"weapon-grip-toggle compact" + (isTwoHanded ? ' active' : '')} onClick={() => setIsTwoHanded(value => !value)} aria-label={isTwoHanded ? 'Empunhar espada com uma m&#227;o' : 'Empunhar espada com duas m&#227;os'} aria-pressed={isTwoHanded} title={isTwoHanded ? 'Empunhar com uma m&#227;o' : 'Empunhar com duas m&#227;os'}>
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3 21 10l-2 2-2-2-8 8-3-3 8-8-2-2 2-2Z" /><path d="m4 17 3 3-2 1-3-3 2-1Z" /><path d="M4 13 2 11M8 21l-2 2" /></svg>
-              </button></span></div>
-          </div>
-        </WeaponAttackCard>}
-        {javelinEquipped && <WeaponAttackCard name="Azagaia">
-          <TraitList traits={['thrown']} />
-          <div className="weapon-attack-stats">
-            <div><span>B&#243;nus de ataque</span><strong>{javelinAttack >= 0 ? '+' : ''}{javelinAttack} / {javelinAttack - 5} / {javelinAttack - 10}</strong></div>
-            <div><span>Dano perfurante</span><strong>1d6 {damageText(thrownDamageBonus)}</strong></div>
-          </div>
-        </WeaponAttackCard>}
-        <WeaponAttackCard name="Golpe Desarmado">
-          <TraitList traits={['agile', 'finesse', 'nonlethal', 'unarmed']} />
-          <div className="weapon-attack-stats">
-            <div><span>B&#243;nus de ataque</span><strong>{fistAttack >= 0 ? '+' : ''}{fistAttack} / {fistAttack - 4} / {fistAttack - 8}</strong></div>
-            <div><span>Dano contundente</span><strong>1d4 {damageText(fistDamageBonus)}</strong></div>
-          </div>
-        </WeaponAttackCard>
+      {attackEntries.map(({ item, attack }) => <InventoryItem item={item} attackProfile={attack} isEquipped weaponCombat={weaponCombat} asActionCard hidePopupClassification key={attack.key} />)}
       </section>
-
-      {talentActions.length > 0 && <section className="action-feature-group" aria-label="Talentos e habilidades com a&#231;&#245;es">
+      {featActions.length > 0 && <section className="action-feature-group" aria-label="Talentos e habilidades com a&#231;&#245;es">
         <h3>Talentos e habilidades</h3>
-        {talentActions.map(action => <ActionCard key={action.key} action={action} onAction={action.key === 'rage' ? toggleRage : undefined} actionLabel={action.key === 'rage' ? (isRaging ? 'Desativar F\u00FAria' : 'Ativar F\u00FAria') : undefined} actionActive={action.key === 'rage' && isRaging} />)}
+        {featActions.map(({ action, source, popup }) => <ActionCard key={`${source}:${action.key}`} action={action} popup={popup} onAction={action.key === 'tiger-stance' ? () => setTigerStanceActive(active => !active) : action.key === 'rage' ? toggleRage : undefined} actionLabel={action.key === 'tiger-stance' ? (tigerStanceActive ? 'Sair da postura' : 'Assumir postura') : action.key === 'rage' ? (isRaging ? 'Desativar F\u00FAria' : 'Ativar F\u00FAria') : undefined} actionActive={action.key === 'tiger-stance' ? tigerStanceActive : action.key === 'rage' && isRaging} />)}
       </section>}
-
-      <ItemActionsGroup items={itemActions} />
-
+      <ItemActionsGroup items={itemActions} weaponCombat={weaponCombat} />
       <div className="action-categories"><MechanicsGroup /></div>
     </div>
   </section>;
@@ -461,6 +599,63 @@ function ActionsView({ isRaging, toggleRage, isTwoHanded, setIsTwoHanded, tigerS
 
 function itemBulkUnits(item) {
   return (item.bulkUnits ?? 0) * (item.bulkByQuantity ? item.quantity ?? 1 : 1);
+}
+
+const weaponRankBonus = { untrained: 0, trained: 2, expert: 4, master: 6, legendary: 8 };
+
+function weaponDamageFormula(die, modifier) {
+  const dice = die.startsWith('d') ? `1${die}` : die;
+  if (!modifier) return dice;
+  return `${dice}${modifier > 0 ? '+' : ''}${modifier}`;
+}
+
+const sizeRank = {
+  tiny: 0, minúsculo: 0, small: 1, pequeno: 1, medium: 2, médio: 2,
+  large: 3, grande: 3, huge: 4, enorme: 4, gargantuan: 5, imenso: 5,
+};
+const itemSizeTraits = { small: 1, medium: 2, large: 3, huge: 4, gargantuan: 5 };
+
+function isOversizedForGiantInstinct(character, traits) {
+  const characterSize = sizeRank[character.details?.size?.toLocaleLowerCase('pt-PT')];
+  if (characterSize === undefined) return false;
+  const isSmallOrMedium = characterSize === sizeRank.small || characterSize === sizeRank.medium;
+  const targetWeaponSize = isSmallOrMedium ? sizeRank.large : characterSize + 1;
+  return traits.some(trait => itemSizeTraits[trait] === targetWeaponSize);
+}
+
+function resolveWeaponAttack(character, item, override = null) {
+  const definition = getItemDefinition(item);
+  if (definition.kind !== 'weapon' || !definition.damageDice) return override;
+  const traits = [...new Set([...(definition.traits ?? []), ...(item.traits ?? []), ...(override?.traits ?? [])])];
+  const attributes = Object.fromEntries(character.attributes.map(attribute => [attribute.key, attribute.mod]));
+  const ability = override?.ability ?? definition.attackAbility ?? (traits.includes('finesse') && attributes.dex > attributes.str ? 'dex' : 'str');
+  const proficiencyKey = override?.proficiencyKey ?? definition.proficiencyKey;
+  const rank = character.proficiencies.weapons.find(proficiency => proficiency.key === proficiencyKey)?.rank ?? 'untrained';
+  const proficiency = rank === 'untrained' ? 0 : (character.level ?? 0) + (weaponRankBonus[rank] ?? 0);
+  const bonus = (attributes[ability] ?? 0) + proficiency;
+  const mapStep = traits.includes('agile') ? 4 : 5;
+  const damageAbility = override?.damageAbility ?? definition.damageAbility ?? 'str';
+  const damageModifier = damageAbility === 'none' ? 0 : attributes[damageAbility] ?? 0;
+  const powerfulFist = item.key === 'unarmed' && character.feats.classFeatures.some(feat => feat.key === 'powerful-fist');
+  const damageDice = override?.damageDice ?? (powerfulFist ? '1d6' : definition.damageDice);
+  return {
+    ...override,
+    key: item.key,
+    itemKey: item.key,
+    name: item.name,
+    ability,
+    damageAbility,
+    proficiencyKey,
+    bonus,
+    map: [bonus, bonus - mapStep, bonus - mapStep * 2],
+    damage: weaponDamageFormula(damageDice, damageModifier),
+    twoHandDamage: definition.twoHandDie ? weaponDamageFormula(definition.twoHandDie, damageModifier) : undefined,
+    damageType: definition.damageType,
+    isMelee: definition.mode === 'melee',
+    isOversizedWeapon: isOversizedForGiantInstinct(character, traits),
+    requiresEquipped: item.equipmentType === 'weapon',
+    traits,
+  };
 }
 
 function sumBulkUnits(items = []) {
@@ -475,48 +670,63 @@ function formatBulk(units) {
   return light ? `${volumes},${light}` : `${volumes}`;
 }
 
-function InventoryItem({ item, onDragStart, isEquipped = false, onEquipToggle }) {
+function itemPopupProps(item, { hideClassification = false } = {}) {
   const bulkLabel = formatBulk(itemBulkUnits(item));
-  const { isOpen, contentRef, toggle } = useAnimatedDisclosure();
-  return <details className="inventory-item" open={isOpen}>
-    <summary aria-expanded={isOpen} onClick={toggle} draggable onDragStart={onDragStart}>
-      <span className="inventory-expand-mark" aria-hidden="true">+</span>
-      <span className="inventory-item-name">{item.name}</span>
-      {(item.quantity || item.unit) && <span className="inventory-quantity">
-        {item.quantity && '\u00d7' + item.quantity}{item.unit && ' ' + item.unit}
-      </span>}
-      {item.equippable && onEquipToggle && <button type="button" draggable={false} className={`inventory-equip-button${isEquipped ? ' equipped' : ''}`} onClick={event => { event.preventDefault(); event.stopPropagation(); onEquipToggle(item.key); }} aria-pressed={isEquipped} aria-label={`${isEquipped ? 'Desequipar' : 'Equipar'} ${item.name}`} title={isEquipped ? 'Desequipar' : 'Equipar'}>
-        {isEquipped ? 'Desequipar' : 'Equipar'}
-      </button>}
-      <span className="inventory-bulk-indicator" title={'Volume: ' + bulkLabel} aria-label={'Volume ' + bulkLabel}>{bulkLabel}</span>
-    </summary>
-    {isOpen && <div className="inventory-item-content" ref={contentRef}>
-      <TraitList traits={item.traits} />
-      <p>{item.description}</p>
-    </div>}
-  </details>;
+  const weaponStats = getItemDefinition(item);
+  const metadata = [
+    weaponStats?.price ? { label: 'Preço', value: weaponStats.price } : null,
+    (bulkLabel !== '—' || weaponStats?.hands) ? { inline: [
+      bulkLabel !== '—' ? { label: 'Volume', value: bulkLabel } : null,
+      weaponStats?.hands ? { label: 'Mãos', value: weaponStats.hands } : null,
+    ].filter(Boolean) } : null,
+    item.quantity ? { label: 'Quantidade', value: `${item.quantity}` } : null,
+  ].filter(Boolean);
+  const entry = { ...item, description: item.description ?? weaponStats?.description, weaponStats, weaponAttack: item.attackProfile, weaponCombat: item.weaponCombat };
+  return { entry, kind: hideClassification ? null : 'Item', level: hideClassification ? null : item.level, traits: [...new Set([...(weaponStats.traits ?? []), ...(item.traits ?? [])])], metadata };
 }
 
-function BackpackItem({ backpack, contents, contentsBulk, onDrop }) {
+function InventoryItem({ item, onDragStart, isEquipped = false, onEquipToggle, attackProfile, weaponCombat, asActionCard = false, hidePopupClassification = false }) {
+  const character = useCharacter();
+  const profile = attackProfile ?? resolveWeaponAttack(character, item);
+  const popupItem = { ...item, attackProfile: profile, weaponCombat: weaponCombat && { ...weaponCombat, isEquipped: isEquipped || Boolean(attackProfile) } };
+  const bulkLabel = formatBulk(itemBulkUnits(item));
+  if (asActionCard) {
+    const quantity = item.quantity > 1 ? `×${item.quantity}` : null;
+    return <ActionCard action={{ key: item.key, name: item.name }} popup={itemPopupProps(popupItem, { hideClassification: hidePopupClassification })} trailing={quantity} />;
+  }
+  return <div className="inventory-item">
+    <div className="inventory-item-row" draggable onDragStart={onDragStart}>
+      <EntryPopup {...itemPopupProps(popupItem)} triggerClassName="entry-popup-trigger inventory-item-trigger" trigger={<>
+        <span className="inventory-expand-mark" aria-hidden="true">+</span>
+        <span className="inventory-item-name">{item.name}</span>
+        {item.quantity > 1 && <span className="inventory-quantity">{'\u00d7' + item.quantity}</span>}
+        <span className="inventory-bulk-indicator" title={'Volume: ' + bulkLabel} aria-label={'Volume ' + bulkLabel}>{bulkLabel}</span>
+      </>} />
+      {item.equippable && onEquipToggle && <button type="button" draggable={false} className={`inventory-equip-button${isEquipped ? ' equipped' : ''}`} onClick={() => onEquipToggle(item.key)} aria-pressed={isEquipped} aria-label={`${isEquipped ? 'Desequipar' : 'Equipar'} ${item.name}`} title={isEquipped ? 'Desequipar' : 'Equipar'}>
+        {isEquipped ? 'Desequipar' : 'Equipar'}
+      </button>}
+    </div>
+  </div>;
+}
+
+function BackpackItem({ backpack, contents, contentsBulk, onDrop, weaponCombat }) {
   const { isOpen, contentRef, toggle } = useAnimatedDisclosure(true);
-  return <details className="inventory-backpack" open={isOpen}>
-    <summary aria-expanded={isOpen} onClick={toggle}>
-      <span className="inventory-expand-mark" aria-hidden="true">+</span>
-      <span className="inventory-item-name">{backpack.name}</span>
-      <span className="inventory-bulk-indicator" title="Volume: -">-</span>
-    </summary>
+  return <section className="inventory-backpack">
+    <div className="inventory-backpack-heading">
+      <button type="button" className="inventory-expand-mark" aria-expanded={isOpen} onClick={toggle} aria-label={isOpen ? 'Colapsar conteúdo da mochila' : 'Expandir conteúdo da mochila'}>{isOpen ? '−' : '+'}</button>
+      <EntryPopup entry={backpack} kind="Item" level={backpack.level ?? 0} metadata={[{ label: 'Capacidade', value: formatBulk(backpack.capacityUnits) }]} triggerClassName="entry-popup-trigger inventory-item-trigger" trigger={<><span className="inventory-item-name">{backpack.name}</span><span className="inventory-bulk-indicator" title="Volume: —">—</span></>} />
+    </div>
     {isOpen && <div className="inventory-backpack-content" ref={contentRef}>
-      <p>{backpack.description}</p>
       <div className="inventory-pack-contents inventory-drop-zone" onDragOver={event => event.preventDefault()} onDrop={onDrop}>
         <h4>Conte&#250;do da mochila <span>{formatBulk(contentsBulk)} / {formatBulk(backpack.capacityUnits)}</span></h4>
-        {contents.map(item => <InventoryItem item={item} onDragStart={event => { event.dataTransfer.effectAllowed = 'move'; event.dataTransfer.setData('text/plain', item.key); }} key={item.key} />)}
+        {contents.map(item => <InventoryItem item={item} weaponCombat={weaponCombat} onDragStart={event => { event.dataTransfer.effectAllowed = 'move'; event.dataTransfer.setData('text/plain', item.key); }} key={item.key} />)}
         <span className="inventory-drop-hint">Larga aqui para guardar na mochila</span>
       </div>
     </div>}
-  </details>;
+  </section>;
 }
 
-function InventoryView({ inventory, equippedItems, onMoveItem, onToggleEquipped }) {
+function InventoryView({ inventory, equippedItems, onMoveItem, onToggleEquipped, weaponCombat }) {
   const character = useCharacter();
   const backpack = inventory.worn.find(item => item.key === 'backpack');
   const stowedItems = inventory.stowed;
@@ -554,8 +764,8 @@ function InventoryView({ inventory, equippedItems, onMoveItem, onToggleEquipped 
         <h3>{section.title}</h3>
         <div className="inventory-list inventory-drop-zone" onDragOver={event => event.preventDefault()} onDrop={event => acceptDrop(event, 'worn')}>
           {section.items.map(item => item.key === 'backpack'
-            ? <BackpackItem backpack={item} contents={stowedItems} contentsBulk={packedUnits} onDrop={event => acceptDrop(event, 'stowed')} key={item.key} />
-            : <InventoryItem item={item} isEquipped={Boolean(equippedItems[item.key])} onEquipToggle={onToggleEquipped} onDragStart={event => { event.dataTransfer.effectAllowed = 'move'; event.dataTransfer.setData('text/plain', item.key); }} key={item.key} />)}
+            ? <BackpackItem backpack={item} contents={stowedItems} contentsBulk={packedUnits} weaponCombat={weaponCombat} onDrop={event => acceptDrop(event, 'stowed')} key={item.key} />
+            : <InventoryItem item={item} weaponCombat={weaponCombat} isEquipped={Boolean(equippedItems[item.key])} onEquipToggle={onToggleEquipped} onDragStart={event => { event.dataTransfer.effectAllowed = 'move'; event.dataTransfer.setData('text/plain', item.key); }} key={item.key} />)}
           <span className="inventory-drop-hint">Larga aqui para vestir</span>
         </div>
       </section>)}
@@ -894,49 +1104,43 @@ function FloatingSheetMenu({ onSelect, onReset, onBackToRoster }) {
   </nav>;
 }
 
-const sheetStorageKey = id => `pf2e-character-sheet:${id}:v1`;
+const sheetStoragePrefix = 'pf2e-character-sheet:';
+const sheetStorageVersion = 'v3';
+const sheetStorageKey = id => `${sheetStoragePrefix}${id}:${sheetStorageVersion}`;
+
+function clearPreviousSheetPersistence() {
+  if (typeof window === 'undefined') return;
+  try {
+    const previousKeys = Array.from({ length: window.localStorage.length }, (_, index) => window.localStorage.key(index))
+      .filter(key => key?.startsWith(sheetStoragePrefix) && !key.endsWith(`:${sheetStorageVersion}`));
+    previousKeys.forEach(key => window.localStorage.removeItem(key));
+  } catch {
+    // The sheet can still load with defaults when browser storage is unavailable.
+  }
+}
+
+clearPreviousSheetPersistence();
 
 function readSavedSheet(id, defaultInventory) {
   try {
-    const saved = JSON.parse(window.localStorage.getItem(sheetStorageKey(id)) ?? 'null');
-    if (!saved || typeof saved !== 'object') return {};
-    const hasSavedInventory = saved.inventory && Array.isArray(saved.inventory.worn) && Array.isArray(saved.inventory.stowed) && Array.isArray(saved.inventory.wealth) && (id !== 'sajan' || saved.inventory.worn.length + saved.inventory.stowed.length > 0);
-    const oldSajanStartingWealth = id === 'sajan' && saved.inventory?.wealth?.some(coin => coin.key === 'copper' && coin.amount === 2)
-      && saved.inventory.wealth.some(coin => coin.key === 'silver' && coin.amount === 0)
-      && saved.inventory.wealth.some(coin => coin.key === 'gold' && coin.amount === 0)
-      && saved.inventory.wealth.some(coin => coin.key === 'platinum' && coin.amount === 0);
+    const raw = JSON.parse(window.localStorage.getItem(sheetStorageKey(id)) ?? 'null');
+    if (!raw || typeof raw !== 'object') return {};
+    const saved = raw;
+    const hasSavedInventory = saved.inventory && Array.isArray(saved.inventory.worn) && Array.isArray(saved.inventory.stowed) && Array.isArray(saved.inventory.wealth);
     const defaultItems = new Map([...defaultInventory.worn, ...defaultInventory.stowed].map(item => [item.key, item]));
-    // Replace the original Sajan pregen loadout only when the saved inventory still
-    // matches the untouched old defaults. This preserves player rearrangements.
-    const oldSajanStartingLayout = id === 'sajan' && hasSavedInventory && (() => {
-      const signature = items => items.map(item => `${item.key}:${item.quantity ?? 1}`).sort().join('|');
-      const oldWorn = ['backpack', 'explorer-clothing', 'temple-sword', 'darts'];
-      const oldStowed = ['bedroll', 'belt-pouch-1', 'chalk', 'flint-steel', 'grappling-hook', 'bottled-lightning', 'minor-elixir', 'rations', 'rope', 'soap', 'torch', 'waterskin'];
-      const oldStowedQuantities = { 'belt-pouch-1': 2, chalk: 10, 'bottled-lightning': 2, 'minor-elixir': 3, rations: 2, rope: 50, torch: 5 };
-      const oldItems = keys => keys.map(key => ({ key, quantity: oldStowedQuantities[key] ?? (key === 'darts' ? 8 : undefined) }));
-      return signature(saved.inventory.worn) === signature(oldItems(oldWorn))
-        && signature(saved.inventory.stowed) === signature(oldItems(oldStowed));
-    })();
-    const refreshItemDescription = item => {
+    const refreshItemDefinition = item => {
       const current = defaultItems.get(item.key);
-      return current ? {
-        ...item,
-        name: current.name,
-        description: current.description,
-        descriptionSource: current.descriptionSource,
-        traits: current.traits ?? item.traits,
-        bulkUnits: current.bulkUnits,
-        bulkByQuantity: current.bulkByQuantity,
-      } : item;
+      if (!current) return item;
+      return {
+        ...current,
+        ...(Object.hasOwn(item, 'quantity') ? { quantity: item.quantity } : {}),
+        traits: [...new Set([...(current.traits ?? []), ...(item.traits ?? [])])],
+      };
     };
-    const inventory = hasSavedInventory ? oldSajanStartingLayout ? {
-      ...defaultInventory,
-      wealth: oldSajanStartingWealth ? defaultInventory.wealth : saved.inventory.wealth,
-    } : {
+    const inventory = hasSavedInventory ? {
       ...saved.inventory,
-      wealth: oldSajanStartingWealth ? defaultInventory.wealth : saved.inventory.wealth,
-      worn: saved.inventory.worn.map(refreshItemDescription),
-      stowed: saved.inventory.stowed.map(refreshItemDescription),
+      worn: saved.inventory.worn.map(refreshItemDefinition),
+      stowed: saved.inventory.stowed.map(refreshItemDefinition),
     } : undefined;
     const restoredPages = Array.isArray(saved.notePages)
       ? saved.notePages.filter(page => page && typeof page.id === 'string').map(page => ({ id: page.id, title: typeof page.title === 'string' ? page.title : 'Sem título', content: sanitizeNotesHtml(page.content) }))
@@ -944,13 +1148,13 @@ function readSavedSheet(id, defaultInventory) {
     const notePages = restoredPages.length ? restoredPages : defaultNotePages;
     return {
       ...(inventory ? { inventory } : {}),
-      ...(saved.equippedItems && typeof saved.equippedItems === 'object' && (id !== 'sajan' || Object.keys(saved.equippedItems).length > 0) ? { equippedItems: saved.equippedItems } : {}),
+      ...(saved.equippedItems && typeof saved.equippedItems === 'object' ? { equippedItems: saved.equippedItems } : {}),
       ...(saved.activeConditions && typeof saved.activeConditions === 'object' ? { activeConditions: saved.activeConditions } : {}),
       ...(Number.isFinite(saved.currentHp) ? { currentHp: saved.currentHp } : {}),
       ...(typeof saved.stableAtZero === 'boolean' ? { stableAtZero: saved.stableAtZero } : {}),
       ...(Number.isFinite(saved.temporaryHp) ? { temporaryHp: saved.temporaryHp } : {}),
-    ...(Number.isFinite(saved.focusPoints) ? { focusPoints: saved.focusPoints } : {}),
-    ...(saved.spellSlots && typeof saved.spellSlots === 'object' ? { spellSlots: saved.spellSlots } : {}),
+      ...(Number.isFinite(saved.focusPoints) ? { focusPoints: saved.focusPoints } : {}),
+      ...(saved.spellSlots && typeof saved.spellSlots === 'object' ? { spellSlots: saved.spellSlots } : {}),
       ...(Array.isArray(saved.heroPoints) && saved.heroPoints.length === 3 ? { heroPoints: saved.heroPoints.map(Boolean) } : {}),
       ...(typeof saved.isRaging === 'boolean' ? { isRaging: saved.isRaging } : {}),
       ...(typeof saved.isTwoHanded === 'boolean' ? { isTwoHanded: saved.isTwoHanded } : {}),
@@ -962,10 +1166,9 @@ function readSavedSheet(id, defaultInventory) {
     return {};
   }
 }
-
 function CharacterSheetContent({ onBackToRoster }) {
   const character = useCharacter();
-  const palette = characterPalettes[character.palette] ?? characterPalettes.amiri;
+  const palette = character.palette;
   const sheetRef = useRef(null);
   const [fullscreenPrompt, setFullscreenPrompt] = useState(false);
   const [fullscreenMessage, setFullscreenMessage] = useState('');
@@ -974,7 +1177,7 @@ function CharacterSheetContent({ onBackToRoster }) {
   const skillColumns = [sortedSkills.slice(0, skillSplit), sortedSkills.slice(skillSplit)];
   const [savedInitial] = useState(() => readSavedSheet(character.id, character.inventory));
   const [inventory, setInventory] = useState(() => savedInitial.inventory ?? character.inventory);
-  const [equippedItems, setEquippedItems] = useState(() => savedInitial.equippedItems ?? Object.fromEntries([...character.inventory.worn, ...character.inventory.stowed].filter(item => item.equippable).map(item => [item.key, Boolean(item.equipped)])));
+  const [equippedItems, setEquippedItems] = useState(() => savedInitial.equippedItems ?? character.equippedItems ?? {});
   const [activeConditions, setActiveConditions] = useState(() => savedInitial.activeConditions ?? {});
   const [currentHp, setCurrentHp] = useState(() => Math.max(0, Math.min(character.stats.hp.max, savedInitial.currentHp ?? character.stats.hp.max)));
   const [stableAtZero, setStableAtZero] = useState(() => savedInitial.stableAtZero ?? false);
@@ -997,12 +1200,23 @@ function CharacterSheetContent({ onBackToRoster }) {
       document.documentElement.style.setProperty(property, value);
     }
   }, [palette]);
-  const swordEquipped = inventory.worn.some(item => item.key === 'bastard-sword') && Boolean(equippedItems['bastard-sword']);
-  const deathThreshold = 4 + (character.talents.general.some(talent => talent.key === 'diehard') ? 1 : 0) - conditionValue(activeConditions, 'doomed');
+  const giantInstinct = [
+    ...character.feats.classFeatures,
+    ...(character.feats.classOptionFeatures ?? []),
+  ].some(feat => feat.key === 'giant-instinct');
+  const giantWeaponEquipped = giantInstinct && inventory.worn.some(item =>
+    item.equipmentType === 'weapon' && equippedItems[item.key] &&
+    isOversizedForGiantInstinct(character, [...new Set([...(getItemDefinition(item).traits ?? []), ...(item.traits ?? [])])])
+  );
+  const equipmentConditions = Object.fromEntries((character.equipmentConditions ?? []).map(({ itemKey, condition, value }) => [
+    condition,
+    inventory.worn.some(item => item.key === itemKey) && equippedItems[itemKey] ? value : 0,
+  ]));
+  const deathThreshold = 4 + (character.feats.general.some(feat => feat.key === 'diehard') ? 1 : 0) - conditionValue(activeConditions, 'doomed');
   const dyingValue = conditionValue(activeConditions, 'dying');
   const isUnconscious = currentHp === 0 || dyingValue > 0 || conditionValue(activeConditions, 'unconscious') > 0;
   const automaticConditions = {
-    clumsy: swordEquipped ? 1 : 0,
+    clumsy: Math.max(equipmentConditions.clumsy ?? 0, giantWeaponEquipped ? 1 : 0),
     dying: currentHp === 0 && dyingValue > 0 ? dyingValue : 0,
     unconscious: currentHp === 0 || dyingValue > 0 ? 1 : 0,
     blinded: isUnconscious ? 1 : 0,
@@ -1021,6 +1235,15 @@ function CharacterSheetContent({ onBackToRoster }) {
     immobilized: Math.max(conditionValue(activeConditions, 'immobilized'), automaticConditions.immobilized),
   };
   const statPenalties = Object.fromEntries(['str', 'dex', 'con', 'int', 'wis', 'cha'].map(attribute => [attribute, conditionCheckPenalty(conditionLevels, attribute)]));
+  const weaponCombat = {
+    attackPenalties: statPenalties,
+    attackCircumstancePenalty: conditionAttackCircumstancePenalty(conditionLevels),
+    strengthDamagePenalty: conditionValue(conditionLevels, 'enfeebled'),
+    isRaging,
+    giantInstinct,
+    isTwoHanded,
+    setIsTwoHanded,
+  };
   const maxHp = Math.max(1, character.stats.hp.max - conditionValue(conditionLevels, 'drained') * character.level);
   const savingThrows = [
     { key: 'fortitude', label: 'Fortitude', ...character.stats.fortitude, value: character.stats.fortitude.value - conditionSavePenalty(conditionLevels, 'con') },
@@ -1038,7 +1261,8 @@ function CharacterSheetContent({ onBackToRoster }) {
   const effectiveAc = calculatedAc - conditionAcStatusPenalty(conditionLevels) - conditionAcCircumstancePenalty(conditionLevels);
   const effectivePerception = character.stats.perception.value - conditionPerceptionPenalty(conditionLevels);
   const effectiveClassDc = character.stats.classDc.value - conditionCheckPenalty(conditionLevels, character.stats.classDc.ability ?? 'str');
-  const effectiveSpeed = ['immobilized', 'grabbed', 'restrained'].some(id => conditionValue(conditionLevels, id) > 0) ? 0 : Math.max(1.5, character.stats.speed.value - (conditionValue(conditionLevels, 'encumbered') > 0 ? 3 : 0));
+  const speedWithClassFeatures = character.stats.speed.value + (isRaging ? character.stats.speed.rageBonus : 0);
+  const effectiveSpeed = ['immobilized', 'grabbed', 'restrained'].some(id => conditionValue(conditionLevels, id) > 0) ? 0 : Math.max(1.5, speedWithClassFeatures - (conditionValue(conditionLevels, 'encumbered') > 0 ? 3 : 0));
   const temporaryHpRatio = Math.min(temporaryHp / maxHp, 1);
   const heartGlow = temporaryHp > 0 ? 0.12 + temporaryHpRatio * 0.48 : 0;
 
@@ -1254,7 +1478,7 @@ function CharacterSheetContent({ onBackToRoster }) {
   function resetSheet() {
     if (!window.confirm(`Repor a ficha de ${character.name} aos valores predefinidos? As alterações guardadas neste navegador serão apagadas.`)) return false;
     setInventory(character.inventory);
-    setEquippedItems(Object.fromEntries([...character.inventory.worn, ...character.inventory.stowed].filter(item => item.equippable).map(item => [item.key, Boolean(item.equipped)])));
+    setEquippedItems(character.equippedItems ?? {});
     setActiveConditions({});
     setCurrentHp(character.stats.hp.max);
     setStableAtZero(false);
@@ -1307,7 +1531,7 @@ function CharacterSheetContent({ onBackToRoster }) {
         </div>
       </header>
 
-      {sheetView === 'acoes' ? <ActionsView isRaging={isRaging} toggleRage={toggleRage} isTwoHanded={isTwoHanded} setIsTwoHanded={setIsTwoHanded} tigerStanceActive={tigerStanceActive} setTigerStanceActive={setTigerStanceActive} inventory={inventory} equippedItems={equippedItems} attackPenalties={statPenalties} attackCircumstancePenalty={conditionAttackCircumstancePenalty(conditionLevels)} strengthDamagePenalty={conditionValue(conditionLevels, 'enfeebled')} /> : sheetView === 'talentos' ? <TalentsView /> : sheetView === 'feiticos' ? <SpellsView focusPoints={focusPoints} setFocusPoints={setFocusPoints} spellSlots={spellSlots} setSpellSlots={setSpellSlots} /> : sheetView === 'inventario' ? <InventoryView inventory={inventory} equippedItems={equippedItems} onMoveItem={moveInventoryItem} onToggleEquipped={toggleEquippedItem} /> : sheetView === 'condicoes' ? <ConditionsView activeConditions={activeConditions} automaticConditions={automaticConditions} currentHp={currentHp} deathThreshold={deathThreshold} onSetCondition={setCondition} /> : sheetView === 'detalhes' ? <DetailsView /> : sheetView === 'notas' ? <NotesView pages={notePages} activePageId={activeNotePageId} onSelectPage={setActiveNotePageId} onCreatePage={createNotePage} onRenamePage={renameNotePage} onEditPage={editNotePage} onReorderPages={reorderNotePages} onDeletePage={deleteNotePage} /> : <>
+      {sheetView === 'acoes' ? <ActionsView isRaging={isRaging} toggleRage={toggleRage} isTwoHanded={isTwoHanded} setIsTwoHanded={setIsTwoHanded} tigerStanceActive={tigerStanceActive} setTigerStanceActive={setTigerStanceActive} inventory={inventory} equippedItems={equippedItems} weaponCombat={weaponCombat} /> : sheetView === 'talentos' ? <FeatsView /> : sheetView === 'feiticos' ? <SpellsView focusPoints={focusPoints} setFocusPoints={setFocusPoints} spellSlots={spellSlots} setSpellSlots={setSpellSlots} /> : sheetView === 'inventario' ? <InventoryView inventory={inventory} equippedItems={equippedItems} onMoveItem={moveInventoryItem} onToggleEquipped={toggleEquippedItem} weaponCombat={weaponCombat} /> : sheetView === 'condicoes' ? <ConditionsView activeConditions={activeConditions} automaticConditions={automaticConditions} currentHp={currentHp} deathThreshold={deathThreshold} onSetCondition={setCondition} /> : sheetView === 'detalhes' ? <DetailsView /> : sheetView === 'notas' ? <NotesView pages={notePages} activePageId={activeNotePageId} onSelectPage={setActiveNotePageId} onCreatePage={createNotePage} onRenamePage={renameNotePage} onEditPage={editNotePage} onReorderPages={reorderNotePages} onDeletePage={deleteNotePage} /> : <>
       <h2 className="vitals-heading section-title tab-view-enter">Defesas</h2>
       <div className="vitals-cluster tab-view-enter">
         <section className="defenses-display" aria-label="Resistências e imunidades">
@@ -1441,7 +1665,7 @@ function CharacterSheetContent({ onBackToRoster }) {
       </>}
 
       <section className="portrait-stage" aria-label={`Retrato de ${character.name}`}>
-        {character.artwork && <img className={`character-art character-art-normal active${character.id === 'sajan' ? ' character-art-sajan' : ''}${character.id === 'seoni' ? ' character-art-seoni' : ''}${character.id === 'lem' ? ' character-art-lem' : ''}`} src={character.artwork} alt={character.name} />}
+        {character.artwork && <img className={`character-art character-art-normal active${character.artworkClassName ? ` ${character.artworkClassName}` : ''}`} src={character.artwork} alt={character.name} />}
         {character.artwork && <div className="portrait-shadow" aria-hidden="true" />}
       </section>
 
@@ -1479,7 +1703,7 @@ function CharacterSelectScreen({ onSelect }) {
       </div>
       <div className="character-roster">
         {Object.values(characters).map(character => {
-          const rosterPalette = characterPalettes[character.palette] ?? characterPalettes.amiri;
+          const rosterPalette = character.palette;
           return <button type="button" className="character-roster-card" data-character={character.id} data-name-font={character.nameFont ?? 'aaksaraan'} key={character.id} onClick={() => onSelect(character.id)} aria-label={`Abrir ficha de ${character.name}`} style={{ '--surface-base': rosterPalette['--surface-base'], '--surface-mid': rosterPalette['--surface-mid'], '--surface-glow': rosterPalette['--surface-glow'] }}>
             <span className="roster-avatar">
               {character.artwork ? <img src={character.artwork} alt="" /> : <span aria-hidden="true">{character.name.slice(0, 1)}</span>}
@@ -1498,7 +1722,7 @@ function CharacterSelectScreen({ onSelect }) {
 export default function App() {
   const [activeCharacterId, setActiveCharacterId] = useState(null);
   const character = activeCharacterId ? characters[activeCharacterId] : null;
-  const palette = characterPalettes[character?.palette] ?? characterPalettes.amiri;
+  const palette = character?.palette ?? characters.amiri.palette;
 
   useEffect(() => {
     if (character) return;

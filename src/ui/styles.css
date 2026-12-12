@@ -295,37 +295,37 @@ body { overflow: hidden; }
 .character-art.active { opacity: 1; }
 .portrait-shadow { position: absolute; z-index: 4; right: 2%; bottom: -.21cqh; left: 48%; height: 5.1cqh; background: radial-gradient(ellipse, rgba(0, 0, 0, .52), transparent 70%); filter: blur(.52cqw); }
 
-.identity-header, .vitals-heading, .vitals-cluster, .attributes-display, .skills-display, .proficiencies-display, .talents-view, .inventory-view, .actions-view, .spells-view, .conditions-view, .details-view, .notes-view {
+.identity-header, .vitals-heading, .vitals-cluster, .attributes-display, .skills-display, .proficiencies-display, .feats-view, .inventory-view, .actions-view, .spells-view, .conditions-view, .details-view, .notes-view {
   transform: translate3d(calc(var(--pointer-x, 0) * -.34cqw), calc(var(--pointer-y, 0) * -.32cqh), 0);
   transition: transform 320ms ease-out;
 }
-.talents-view { position: absolute; z-index: 7; top: 17.4cqh; bottom: 5.2cqh; left: 4.06cqw; display: flex; width: 62cqw; min-height: 0; flex-direction: column; gap: .8cqh; }
-.talents-view > .section-title { flex: 0 0 auto; margin: 0; }
-.talents-grid { display: grid; min-height: 0; flex: 1; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: .8cqw; }
-.talent-category { display: grid; min-width: 0; min-height: 0; grid-template-rows: auto minmax(0, 1fr); overflow: hidden; padding: .62cqw .72cqw; border: .052cqw solid var(--border-subtle); background: linear-gradient(145deg, color-mix(in srgb, var(--text-primary) 4.5%, transparent), rgba(0, 0, 0, .22)); box-shadow: inset 0 0 .8cqw rgba(0, 0, 0, .18); }
-.talent-category h3 { display: flex; align-items: center; gap: .45cqw; margin: 0 0 .4cqh; padding-bottom: .35cqh; border-bottom: .052cqw solid var(--border-subtle); color: var(--text-primary); font: 1.06cqw/1 'Poppins', serif; text-transform: uppercase; }
-.talent-category h3::after { width: .32cqw; height: .32cqw; flex: 0 0 auto; order: -1; content: ''; background: var(--accent-primary); box-shadow: 0 0 .35cqw var(--accent-primary-glow); transform: rotate(45deg); }
-.talent-list { min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-color: var(--accent-primary-soft) rgba(0, 0, 0, .22); scrollbar-width: thin; }
-.talent-list::-webkit-scrollbar { width: .38cqw; }
-.talent-list::-webkit-scrollbar-track { background: rgba(0, 0, 0, .22); }
-.talent-list::-webkit-scrollbar-thumb { border: .08cqw solid transparent; border-radius: 1cqw; background: var(--accent-primary-soft); background-clip: padding-box; }
-.talent-card { margin: 0 0 .28cqh; border-bottom: .052cqw solid color-mix(in srgb, var(--text-primary) 12%, transparent); }
-.talent-card:last-child { border-bottom: 0; }
-.talent-subheading { display: flex; align-items: center; gap: .45cqw; margin: .55cqh 0 .25cqh; padding: .35cqh .28cqw; border-top: .052cqw solid var(--border-subtle); color: var(--text-muted); font: 700 .76cqw/1 'Poppins', sans-serif; letter-spacing: .075cqw; text-transform: uppercase; }
-.talent-subheading::after { height: .052cqw; flex: 1; content: ''; background: linear-gradient(90deg, var(--border-subtle), transparent); }
-.talent-card summary { display: flex; min-height: 2.8cqh; align-items: center; gap: .58cqw; padding: .35cqh .28cqw; color: var(--text-primary); cursor: pointer; list-style: none; transition: background 160ms ease, color 160ms ease; }
-.talent-card summary::-webkit-details-marker { display: none; }
-.talent-card summary:hover, .talent-card summary:focus-visible { color: var(--text-highlight); background: color-mix(in srgb, var(--accent-primary) 8%, transparent); outline: none; }
-.talent-expand-mark { display: grid; width: 1.1cqw; height: 1.1cqw; flex: 0 0 auto; place-items: center; border: .052cqw solid var(--border-subtle); color: var(--accent-primary); font: 700 .9cqw/1 'Poppins', sans-serif; transition: transform 180ms ease, border-color 180ms ease, background 180ms ease; }
-.talent-card[open] .talent-expand-mark { border-color: var(--accent-primary-soft); background: color-mix(in srgb, var(--accent-primary) 12%, transparent); transform: rotate(45deg); }
-.talent-heading-text { display: flex; min-width: 0; flex: 1; align-items: baseline; gap: .58cqw; }
-.talent-heading-text strong { overflow: hidden; font-size: .96cqw; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
-.talent-heading-text small { margin-left: auto; color: var(--text-muted); font-size: .68cqw; font-weight: 650; letter-spacing: .04cqw; text-transform: uppercase; white-space: nowrap; }
-.talent-actions { display: inline-flex; flex: 0 0 auto; align-items: center; gap: .25cqw; color: var(--text-muted); font-size: .7cqw; letter-spacing: .025cqw; white-space: nowrap; }
-.talent-actions .pf2e-action-glyph { font-size: .9cqw; }
-.talent-card-content { min-width: 0; }
-.talent-card-content > p { margin: 0; padding: .2cqh .35cqw .5cqh 1.95cqw; color: var(--text-muted); font-size: .84cqw; line-height: 1.35; }
-.talent-source-name { display: block; padding: 0 .35cqw .55cqh 1.95cqw; color: var(--border-subtle); font-size: .68cqw; font-style: italic; }
+.feats-view { position: absolute; z-index: 7; top: 17.4cqh; bottom: 5.2cqh; left: 4.06cqw; display: flex; width: 62cqw; min-height: 0; flex-direction: column; gap: .8cqh; }
+.feats-view > .section-title { flex: 0 0 auto; margin: 0; }
+.feats-grid { display: grid; min-height: 0; flex: 1; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: .8cqw; }
+.feat-category { display: grid; min-width: 0; min-height: 0; grid-template-rows: auto minmax(0, 1fr); overflow: hidden; padding: .62cqw .72cqw; border: .052cqw solid var(--border-subtle); background: linear-gradient(145deg, color-mix(in srgb, var(--text-primary) 4.5%, transparent), rgba(0, 0, 0, .22)); box-shadow: inset 0 0 .8cqw rgba(0, 0, 0, .18); }
+.feat-category h3 { display: flex; align-items: center; gap: .45cqw; margin: 0 0 .4cqh; padding-bottom: .35cqh; border-bottom: .052cqw solid var(--border-subtle); color: var(--text-primary); font: 1.06cqw/1 'Poppins', serif; text-transform: uppercase; }
+.feat-category h3::after { width: .32cqw; height: .32cqw; flex: 0 0 auto; order: -1; content: ''; background: var(--accent-primary); box-shadow: 0 0 .35cqw var(--accent-primary-glow); transform: rotate(45deg); }
+.feat-list { min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-color: var(--accent-primary-soft) rgba(0, 0, 0, .22); scrollbar-width: thin; }
+.feat-list::-webkit-scrollbar { width: .38cqw; }
+.feat-list::-webkit-scrollbar-track { background: rgba(0, 0, 0, .22); }
+.feat-list::-webkit-scrollbar-thumb { border: .08cqw solid transparent; border-radius: 1cqw; background: var(--accent-primary-soft); background-clip: padding-box; }
+.feat-card { margin: 0 0 .28cqh; border-bottom: .052cqw solid color-mix(in srgb, var(--text-primary) 12%, transparent); }
+.feat-card:last-child { border-bottom: 0; }
+.feat-subheading { display: flex; align-items: center; gap: .45cqw; margin: .55cqh 0 .25cqh; padding: .35cqh .28cqw; border-top: .052cqw solid var(--border-subtle); color: var(--text-muted); font: 700 .76cqw/1 'Poppins', sans-serif; letter-spacing: .075cqw; text-transform: uppercase; }
+.feat-subheading::after { height: .052cqw; flex: 1; content: ''; background: linear-gradient(90deg, var(--border-subtle), transparent); }
+.feat-card summary { display: flex; min-height: 2.8cqh; align-items: center; gap: .58cqw; padding: .35cqh .28cqw; color: var(--text-primary); cursor: pointer; list-style: none; transition: background 160ms ease, color 160ms ease; }
+.feat-card summary::-webkit-details-marker { display: none; }
+.feat-card summary:hover, .feat-card summary:focus-visible { color: var(--text-highlight); background: color-mix(in srgb, var(--accent-primary) 8%, transparent); outline: none; }
+.feat-expand-mark { display: grid; width: 1.1cqw; height: 1.1cqw; flex: 0 0 auto; place-items: center; border: .052cqw solid var(--border-subtle); color: var(--accent-primary); font: 700 .9cqw/1 'Poppins', sans-serif; transition: transform 180ms ease, border-color 180ms ease, background 180ms ease; }
+.feat-card[open] .feat-expand-mark { border-color: var(--accent-primary-soft); background: color-mix(in srgb, var(--accent-primary) 12%, transparent); transform: rotate(45deg); }
+.feat-heading-text { display: flex; min-width: 0; flex: 1; align-items: center; gap: .58cqw; }
+.feat-heading-text strong { overflow: hidden; font-size: .96cqw; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.feat-heading-text small { margin-left: auto; color: var(--text-muted); font-size: .68cqw; font-weight: 650; letter-spacing: .04cqw; text-transform: uppercase; white-space: nowrap; }
+.feat-actions { display: inline-flex; flex: 0 0 auto; align-items: center; gap: .25cqw; color: var(--text-muted); font-size: .7cqw; letter-spacing: .025cqw; white-space: nowrap; }
+.feat-actions .pf2e-action-glyph { font-size: 1em; }
+.feat-card-content { min-width: 0; }
+.feat-card-content > p { margin: 0; padding: .2cqh .35cqw .5cqh 1.95cqw; color: var(--text-muted); font-size: .84cqw; line-height: 1.35; }
+.feat-source-name { display: block; padding: 0 .35cqw .55cqh 1.95cqw; color: var(--border-subtle); font-size: .68cqw; font-style: italic; }
 .actions-view { position: absolute; z-index: 7; top: 17.4cqh; bottom: 5.2cqh; left: 4.06cqw; display: flex; width: 62cqw; min-height: 0; flex-direction: column; gap: .8cqh; }
 .actions-view > .section-title { flex: 0 0 auto; margin: 0; }
 .spells-view { position: absolute; z-index: 7; top: 17.4cqh; bottom: 5.2cqh; left: 4.06cqw; display: flex; width: 62cqw; min-height: 0; flex-direction: column; gap: .8cqh; }
@@ -380,7 +380,7 @@ body { overflow: hidden; }
 .trait-chip:hover, .trait-chip:focus-visible { border-color: var(--accent-primary); color: var(--accent-primary); background: color-mix(in srgb, var(--accent-primary) 10%, rgba(0, 0, 0, .72)); outline: none; }
 .trait-tooltip { position: fixed; z-index: 9999; display: block; width: max-content; max-width: min(320px, calc(100vw - 24px)); max-height: calc(100vh - 24px); overflow: auto; padding: 9px 12px; border: 1px solid var(--border-strong); color: var(--text-primary); background: color-mix(in srgb, var(--surface-base) 94%, var(--accent-primary) 6%); box-shadow: 0 7px 24px rgba(0, 0, 0, .7), 0 0 12px color-mix(in srgb, var(--accent-primary) 24%, transparent); font: 600 13px/1.4 'Poppins', sans-serif; letter-spacing: .01em; text-transform: none; pointer-events: none; animation: trait-tooltip-in 130ms ease-out both; }
 @keyframes trait-tooltip-in { from { opacity: 0; } to { opacity: 1; } }
-.talent-card-content > .trait-list { padding: .12cqh .35cqw .12cqh 1.95cqw; }
+.feat-card-content > .trait-list { padding: .12cqh .35cqw .12cqh 1.95cqw; }
 .action-card > .trait-list { padding: .12cqh .3cqw .12cqh 1.85cqw; }
 .inventory-item-content > .trait-list { margin: 0 0 .48cqh; padding: .12cqh .4cqw .12cqh 2cqw; }
 .action-state-button { min-width: max-content; flex: 0 0 auto; padding: .36cqh .72cqw; border: .052cqw solid var(--accent-primary-soft); color: var(--accent-primary); background: color-mix(in srgb, var(--accent-primary) 7%, transparent); font: 700 .72cqw/1 'Poppins', sans-serif; white-space: nowrap; cursor: pointer; transition: color 160ms ease, background 160ms ease, box-shadow 160ms ease; }
@@ -411,7 +411,7 @@ body { overflow: hidden; }
 .action-card-controls { display: flex; justify-content: flex-end; padding: 0 .3cqw .5cqh; }
 .action-source-link { display: inline-block; margin: .4cqh .3cqw .15cqh; color: var(--accent-primary-soft); font-size: .68cqw; text-decoration-color: color-mix(in srgb, var(--accent-primary) 40%, transparent); }
 .action-source-link:hover { color: var(--text-primary); }
-@keyframes talent-reveal { from { opacity: 0; transform: translateY(-.35cqh); } to { opacity: 1; transform: translateY(0); } }
+@keyframes feat-reveal { from { opacity: 0; transform: translateY(-.35cqh); } to { opacity: 1; transform: translateY(0); } }
 @keyframes trait-reveal { from { opacity: 0; transform: translateY(-.25cqh); } to { opacity: 1; transform: translateY(0); } }
 .action-card-content { min-width: 0; }
 .action-card-content > p { margin: 0; padding: 0 .3cqw .55cqh 1.85cqw; color: var(--text-muted); font-size: .76cqw; line-height: 1.35; }
@@ -511,11 +511,11 @@ body { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .immersive-sheet, .character-art { transition: none; }
   .immersive-sheet, .character-select-screen { animation: none; }
-  .frame-border, .portrait-stage, .identity-header, .vitals-heading, .vitals-cluster, .attributes-display, .skills-display, .proficiencies-display, .talents-view, .inventory-view, .actions-view, .spells-view, .conditions-view, .details-view, .notes-view { transition: none; transform: none; }
+  .frame-border, .portrait-stage, .identity-header, .vitals-heading, .vitals-cluster, .attributes-display, .skills-display, .proficiencies-display, .feats-view, .inventory-view, .actions-view, .spells-view, .conditions-view, .details-view, .notes-view { transition: none; transform: none; }
   .action-category > summary, .action-card > summary, .action-expand-mark, .weapon-grip-toggle, .inventory-equip-button, .action-state-button, .condition-step-button, .condition-remove-button { transition: none; }
   .action-card-content, .action-category-list, .weapon-attack-body, .inventory-item-content, .inventory-backpack-content { animation: none; }
-  .talent-card summary, .talent-expand-mark { transition: none; }
-  .talent-card-content, .trait-chip { animation: none; }
+  .feat-card summary, .feat-expand-mark { transition: none; }
+  .feat-card-content, .trait-chip { animation: none; }
   .inventory-item summary, .inventory-expand-mark { transition: none; }
   .swap-label > span { transition: none; }
   .floating-menu-item { transition: none; }
@@ -683,11 +683,84 @@ html:fullscreen, html:fullscreen body, html:fullscreen #root { width: 100%; heig
   .notes-paper { padding: 14px 12px 28px; }
 }
 
-/* Shared entry scale and rhythm across the Actions, Talents, and Inventory tabs. */
+/* Shared entry scale and rhythm across the Actions, Feats, and Inventory tabs. */
 .immersive-sheet { --entry-title-size: .96cqw; --entry-description-size: .84cqw; --entry-meta-size: .72cqw; }
-.talent-heading-text strong, .action-card-name, .inventory-item-name { color: var(--text-primary); font: 700 var(--entry-title-size)/1.2 'Poppins', sans-serif; }
-.talent-card summary, .action-card > summary, .inventory-item summary, .inventory-backpack > summary { min-height: 3.8cqh; gap: .62cqw; padding: .42cqh .3cqw; }
-.talent-card-content > p, .action-card > p, .action-card-content > p, .inventory-item-content > p, .inventory-backpack-content > p { padding: .2cqh .4cqw .65cqh 2cqw; color: var(--text-muted); font-size: var(--entry-description-size); line-height: 1.4; }
-.talent-heading-text small, .talent-actions, .talent-source-name, .action-source-link, .inventory-quantity, .inventory-bulk-indicator { font-size: var(--entry-meta-size); }
-.talent-card, .action-card, .inventory-item { border-bottom-color: color-mix(in srgb, var(--text-primary) 12%, transparent); }
-.talent-card summary:hover, .talent-card summary:focus-visible, .action-card > summary:hover, .action-card > summary:focus-visible, .inventory-item summary:hover, .inventory-item summary:focus-visible, .inventory-backpack > summary:hover, .inventory-backpack > summary:focus-visible { color: var(--text-highlight); background: color-mix(in srgb, var(--accent-primary) 8%, transparent); }
+.feat-heading-text strong, .action-card-name, .inventory-item-name { color: var(--text-primary); font: 700 var(--entry-title-size)/1.2 'Poppins', sans-serif; }
+.feat-card summary, .action-card > summary, .inventory-item summary, .inventory-backpack > summary { min-height: 3.8cqh; gap: .62cqw; padding: .42cqh .3cqw; }
+.feat-card-content > p, .action-card > p, .action-card-content > p, .inventory-item-content > p, .inventory-backpack-content > p { padding: .2cqh .4cqw .65cqh 2cqw; color: var(--text-muted); font-size: var(--entry-description-size); line-height: 1.4; }
+.feat-heading-text small, .feat-source-name, .action-source-link, .inventory-quantity, .inventory-bulk-indicator { font-size: var(--entry-meta-size); }
+.feat-actions { font-size: var(--entry-title-size); }
+.feat-card, .action-card, .inventory-item { border-bottom-color: color-mix(in srgb, var(--text-primary) 12%, transparent); }
+.feat-card summary:hover, .feat-card summary:focus-visible, .action-card > summary:hover, .action-card > summary:focus-visible, .inventory-item summary:hover, .inventory-item summary:focus-visible, .inventory-backpack > summary:hover, .inventory-backpack > summary:focus-visible { color: var(--text-highlight); background: color-mix(in srgb, var(--accent-primary) 8%, transparent); }
+
+/* PF2e-style detail popups shared by equipment, feats, spells, actions, and attacks. */
+.entry-popup-trigger { display: flex; min-width: 0; align-items: center; gap: .62cqw; padding: .42cqh .3cqw; border: 0; color: inherit; background: transparent; font: inherit; text-align: left; cursor: pointer; }
+.entry-popup-trigger:hover, .entry-popup-trigger:focus-visible { color: var(--text-highlight); background: color-mix(in srgb, var(--accent-primary) 8%, transparent); outline: none; }
+.feat-card-trigger, .action-card-trigger { width: 100%; min-height: 3.8cqh; }
+.feat-card-trigger .feat-expand-mark, .action-card-trigger .action-expand-mark, .inventory-item-trigger .inventory-expand-mark { transition: color 160ms ease, border-color 160ms ease, background 160ms ease, transform 160ms ease; }
+.entry-popup-trigger:hover .feat-expand-mark, .entry-popup-trigger:focus-visible .feat-expand-mark, .entry-popup-trigger:hover .action-expand-mark, .entry-popup-trigger:focus-visible .action-expand-mark, .entry-popup-trigger:hover .inventory-expand-mark, .entry-popup-trigger:focus-visible .inventory-expand-mark { border-color: var(--accent-primary-soft); background: color-mix(in srgb, var(--accent-primary) 12%, transparent); transform: rotate(45deg); }
+.feat-card-trigger .feat-heading-text { display: flex; min-width: 0; flex: 1; align-items: center; gap: .58cqw; }
+.feat-card-trigger .feat-heading-text small { margin-left: auto; }
+.action-card-trigger .action-expand-mark { display: grid; width: 1.05cqw; height: 1.05cqw; flex: 0 0 auto; place-items: center; border: .052cqw solid var(--border-subtle); color: var(--accent-primary); font: 700 .78cqw/1 'Poppins', sans-serif; }
+.action-card-trigger .action-card-name { max-width: none; flex: 0 1 auto; }
+.action-card-trigger > .pf2e-action-glyph { flex: 0 0 auto; align-self: center; margin-left: 0; font-size: var(--entry-title-size); }
+.action-card-trigger > .pf2e-action-range { flex: 0 0 auto; align-self: center; margin-left: 0; font-size: var(--entry-title-size); }
+.action-card-trigger > .pf2e-action-range .pf2e-action-range-word { font-size: .58em; }
+.inventory-item-row { display: flex; min-width: 0; align-items: center; gap: .45cqw; cursor: grab; }
+.inventory-item-row:active { cursor: grabbing; }
+.inventory-item-trigger { flex: 1; }
+.inventory-item-trigger .inventory-item-name { flex: 1; }
+.inventory-item-trigger .inventory-expand-mark { display: grid; width: 1.08cqw; height: 1.08cqw; flex: 0 0 auto; place-items: center; border: .052cqw solid var(--border-subtle); color: var(--accent-primary); font: 700 .88cqw/1 'Poppins', sans-serif; }
+.inventory-backpack-heading { display: flex; min-width: 0; align-items: center; gap: .62cqw; }
+.inventory-backpack-heading > .inventory-expand-mark { flex: 0 0 auto; padding: 0; background: transparent; cursor: pointer; }
+.inventory-backpack-heading > .inventory-item-trigger { flex: 1; }
+.entry-popup-backdrop { position: fixed; z-index: 9800; inset: 0; display: grid; place-items: center; padding: min(1.04vw, 1.85dvh); background: rgba(3, 4, 5, .76); backdrop-filter: blur(min(.365vw, .648dvh)); animation: entry-popup-fade 150ms ease-out both; }
+.entry-popup { position: relative; display: flex; width: min(54vw, 96dvh); max-height: min(90dvh, 50.625vw); flex-direction: column; overflow: hidden; border: min(.052vw, .093dvh) solid var(--border-strong); color: var(--text-primary); background: linear-gradient(145deg, color-mix(in srgb, var(--surface-mid) 96%, var(--accent-primary) 4%), color-mix(in srgb, var(--surface-base) 96%, #000 4%)); box-shadow: 0 min(1.25vw, 2.22dvh) min(4.167vw, 7.407dvh) rgba(0, 0, 0, .72), 0 0 min(1.458vw, 2.59dvh) color-mix(in srgb, var(--accent-primary) 14%, transparent), inset 0 0 0 min(.052vw, .093dvh) rgba(255, 255, 255, .035); animation: entry-popup-rise 190ms cubic-bezier(.2, .75, .25, 1) both; }
+.entry-popup::before, .entry-popup::after { position: absolute; z-index: 1; width: min(1.15vw, 2.04dvh); height: min(1.15vw, 2.04dvh); content: ''; pointer-events: none; }
+.entry-popup::before { top: min(.365vw, .648dvh); left: min(.365vw, .648dvh); border-top: min(.052vw, .093dvh) solid var(--accent-primary-soft); border-left: min(.052vw, .093dvh) solid var(--accent-primary-soft); }
+.entry-popup::after { right: min(.365vw, .648dvh); bottom: min(.365vw, .648dvh); border-right: min(.052vw, .093dvh) solid var(--accent-primary-soft); border-bottom: min(.052vw, .093dvh) solid var(--accent-primary-soft); }
+.entry-popup-header { position: relative; flex: 0 0 auto; padding: min(1.2vw, 2.13dvh) min(1.56vw, 2.78dvh) min(.99vw, 1.76dvh); border-bottom: min(.052vw, .093dvh) solid var(--border-subtle); background: linear-gradient(100deg, color-mix(in srgb, var(--accent-primary) 9%, transparent), transparent 70%); }
+.entry-popup-title-row { display: flex; min-width: 0; align-items: baseline; justify-content: space-between; gap: min(1.04vw, 1.85dvh); }
+.entry-popup-header h2 { min-width: 0; margin: 0; color: var(--text-primary); font: 400 min(1.77vw, 3.15dvh)/1.12 'Poppins', sans-serif; }
+.entry-popup-title-action { display: inline-flex; align-items: center; margin-left: .4em; color: var(--accent-primary); line-height: 1; vertical-align: middle; }
+.entry-popup-title-action .pf2e-action-glyph { color: inherit; font-size: 1em; line-height: 1; vertical-align: middle; }
+.entry-popup-title-action .pf2e-action-range { gap: .22em; }
+.entry-popup-title-action .pf2e-action-range-word { padding: 0; font-size: .58em; }
+.entry-popup-kind { display: flex; flex: 0 0 auto; align-items: baseline; gap: min(.36vw, .64dvh); color: var(--text-primary); font: 400 min(1.77vw, 3.15dvh)/1.12 'Poppins', sans-serif; letter-spacing: normal; text-align: right; text-transform: none; white-space: nowrap; }
+.entry-popup-content { min-height: 0; padding: min(.625vw, 1.11dvh) min(1.56vw, 2.78dvh) min(1.146vw, 2.04dvh); overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-color: var(--accent-primary-soft) rgba(0, 0, 0, .24); scrollbar-width: thin; }
+.entry-popup-content > .trait-list { gap: min(.3125vw, .556dvh); margin: 0 0 min(.73vw, 1.3dvh); padding: 0; }
+.entry-popup-content .trait-chip { min-height: min(1.2vw, 2.13dvh); padding: min(.21vw, .37dvh) min(.42vw, .74dvh); border-color: var(--border-subtle); background: rgba(0, 0, 0, .26); font-size: min(.52vw, .926dvh); letter-spacing: .07em; }
+.entry-popup-weapon { display: grid; gap: min(.42vw, .74dvh); margin: 0 0 min(.625vw, 1.11dvh); color: var(--text-primary); font: 400 min(.885vw, 1.574dvh)/1.65 'Poppins', sans-serif; }
+.entry-popup-weapon-combat, .entry-popup-item-classification { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: min(.365vw, .648dvh); }
+.entry-popup-weapon-combat > div, .entry-popup-item-classification > div { display: flex; min-width: 0; align-items: baseline; justify-content: flex-start; gap: min(.42vw, .74dvh); padding: min(.42vw, .74dvh) min(.573vw, 1.02dvh); border-radius: min(.42vw, .74dvh); background: color-mix(in srgb, var(--text-primary) 7%, transparent); text-align: left; }
+.entry-popup-weapon-combat strong, .entry-popup-item-classification strong { color: var(--text-primary); font-size: inherit; font-weight: 800; }
+.entry-popup-weapon-combat span, .entry-popup-item-classification span { color: var(--text-primary); font-size: inherit; }
+.entry-popup-weapon-damage { align-items: baseline !important; }
+.entry-popup-weapon-damage .weapon-grip-toggle { margin-left: min(.156vw, .278dvh); }
+.entry-popup-weapon-divider { width: 100%; height: 0; margin: min(.42vw, .74dvh) 0 min(.3125vw, .556dvh); border: 0; border-top: min(.052vw, .093dvh) solid color-mix(in srgb, var(--text-primary) 38%, transparent); }
+.entry-popup-metadata { display: flex; flex-direction: column; align-items: flex-start; gap: 0; margin: 0; padding: 0; color: var(--text-primary); font: 400 min(.885vw, 1.574dvh)/1.65 'Poppins', sans-serif; }
+.entry-popup-metadata-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 min(.3125vw, .556dvh); }
+.entry-popup-metadata-inline { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 min(.42vw, .74dvh); }
+.entry-popup-metadata-inline span { display: inline-flex; align-items: baseline; gap: .32em; }
+.entry-popup-metadata-inline i { color: var(--accent-primary); font-style: normal; }
+.entry-popup-metadata strong { color: var(--text-primary); font-weight: 800; }
+.entry-popup-description { margin: 0; color: var(--text-primary); font: 400 min(.885vw, 1.574dvh)/1.65 'Poppins', sans-serif; }
+.entry-popup-ruleline { display: flex; flex-wrap: wrap; gap: min(.156vw, .278dvh) min(.9375vw, 1.667dvh); color: var(--text-primary); }
+.entry-popup-ruleline strong, .entry-popup-statblock strong { color: var(--text-primary); font-weight: 800; }
+.entry-popup-divider { height: 0; margin: min(.73vw, 1.3dvh) 0 min(.833vw, 1.48dvh); border: 0; border-top: min(.052vw, .093dvh) solid color-mix(in srgb, var(--text-primary) 55%, transparent); }
+.entry-popup-statblock { display: flex; flex-wrap: wrap; gap: min(.26vw, .46dvh) min(.9375vw, 1.667dvh); margin: 0 0 min(.885vw, 1.574dvh); padding: 0 0 min(.73vw, 1.3dvh); border-bottom: min(.052vw, .093dvh) solid var(--border-subtle); color: var(--text-muted); font-size: .88em; }
+.entry-popup-prose p { margin: 0 0 min(.73vw, 1.3dvh); }
+.entry-popup-prose p:last-child { margin-bottom: 0; }
+.entry-popup-prose ul { margin: 0 0 min(.73vw, 1.3dvh); padding-left: 1.65em; }
+.entry-popup-prose li + li { margin-top: min(.21vw, .37dvh); }
+.entry-popup-content .weapon-grip-toggle.compact { width: min(1.354vw, 2.407dvh); height: min(1.354vw, 2.407dvh); }
+.entry-popup-content .weapon-grip-toggle.compact svg { width: min(.781vw, 1.389dvh); height: min(.781vw, 1.389dvh); }
+.entry-popup-content .action-card-controls { padding: min(.9375vw, 1.667dvh) 0 0; }
+.entry-popup-content .action-state-button { padding: min(.469vw, .833dvh) min(.781vw, 1.389dvh); font-size: min(.625vw, 1.111dvh); }
+@keyframes entry-popup-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes entry-popup-rise { from { opacity: 0; transform: translateY(min(.52vw, .926dvh)) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .entry-popup-backdrop, .entry-popup { animation: none; }
+  .entry-popup-trigger, .feat-card-trigger .feat-expand-mark, .action-card-trigger .action-expand-mark, .inventory-item-trigger .inventory-expand-mark { transition: none; }
+}

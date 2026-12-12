@@ -1,0 +1,123 @@
+export const spellCatalog = {
+  "ki-rush": {
+    components: "Verbal",
+    targets: "Tu",
+    duration: "Durante o movimento e até ao início do teu próximo turno",
+    cost: "1 Ponto de Foco",
+    description: "Canalizas o teu ki para te moveres a uma velocidade incrível. Podes Deslocar-te duas vezes, dar dois Passos ou combinar estas ações, por qualquer ordem. Ficas ocultado durante esse movimento e até ao início do teu próximo turno.",
+  },
+  "caustic-blast": {
+    range: "9 m",
+    area: "Explosão de 1,5 m",
+    savingThrow: "Reflexos básico",
+    description: "Lanças uma gota de ácido que detona no ponto escolhido. Cada criatura na área sofre 1d8 de dano de ácido; numa falha crítica no salvamento, sofre também 1 de dano persistente de ácido. Elevado em 2 círculos, o dano inicial aumenta em 1d8 e o dano persistente numa falha crítica aumenta em 1.",
+  },
+  "detect-magic": {
+    area: "Emanação de 9 m",
+    description: "Emites um pulso que indica apenas a presença ou ausência de magia. Podes ignorar fontes que conheces por completo, como os teus próprios itens mágicos e os feitiços contínuos dos teus aliados. Detetas auras de ilusão apenas quando o efeito é de círculo inferior ao do truque; objetos com uma aura ilusória, mas sem uma aparência enganadora, costumam ser detetados normalmente.",
+  },
+  "forbidding-ward": {
+    range: "9 m",
+    targets: "Um aliado e um inimigo",
+    duration: "Sustentado, até 1 minuto",
+    description: "Proteges o aliado contra os ataques, feitiços hostis e outros efeitos do inimigo escolhido, concedendo-lhe +1 de bónus de estado à CA e aos salvamentos contra esse inimigo.",
+  },
+  "frostbite": {
+    range: "18 m",
+    targets: "1 criatura",
+    savingThrow: "Fortitude básico",
+    description: "Um orbe de frio intenso envolve o alvo e causa 2d4 de dano de frio. Numa falha crítica no salvamento, o alvo também ganha fraqueza 1 a dano contundente até ao início do teu próximo turno. Elevado em 1 círculo, o dano aumenta em 1d4 e a fraqueza aumenta em 1.",
+  },
+  "shield": {
+    duration: "Até ao início do teu próximo turno",
+    description: "Um escudo mágico de força concede +1 de bónus de circunstância à CA, como a ação Erguer um Escudo, sem exigir uma mão livre. Enquanto o feitiço durar, podes usar a reação Bloqueio com Escudo contra dano: o escudo tem Dureza 5 e pode reduzir dano de ataques físicos, feitiços ou outros efeitos mágicos. Depois do bloqueio, o feitiço termina e não pode ser conjurado novamente durante 10 minutos. Elevado ao 3.º círculo, a Dureza passa a 10; aumenta mais 5 por cada 2 círculos acima do 3.º.",
+  },
+  "dizzying-colors": {
+    area: "Cone de 4,5 m",
+    savingThrow: "Vontade",
+    duration: "1 rodada ou 1 minuto, conforme o resultado do salvamento",
+    description: "Uma espiral de cores sobrecarrega os sentidos. Sucesso crítico: sem efeito. Sucesso: ofuscado durante 1 rodada. Falha: atordoado 1, cego durante 1 rodada e ofuscado durante 1 minuto. Falha crítica: atordoado 1 e cego durante 1 minuto. Por ter o traço Incapacitação, criaturas de nível superior ao dobro do círculo do feitiço melhoram em um grau o resultado do salvamento.",
+  },
+  "force-barrage": {
+    range: "36 m",
+    targets: "Criaturas que consigas ver",
+    description: "Disparas estilhaços de magia sólida contra os alvos. Cada estilhaço atinge automaticamente e causa 1d4+1 de dano de força. Cada ação além da primeira dispara mais um estilhaço, até ao máximo de três; escolhes separadamente o alvo de cada um. Se vários estilhaços atingirem a mesma criatura, soma o dano antes de aplicar bónus, penalidades, resistências ou fraquezas.",
+  },
+  "grim-tendrils": {
+    area: "Linha de 9 m",
+    targets: "Criaturas vivas na área",
+    savingThrow: "Fortitude",
+    description: "Gavinhas sombrias percorrem a área. Cada criatura viva na linha faz um salvamento de Fortitude. O feitiço causa 2d4 de dano de vazio e 1 de dano persistente de sangramento. Sucesso crítico: sem efeito. Sucesso: metade do dano de vazio e nenhum sangramento persistente. Falha: dano completo. Falha crítica: dano de vazio dobrado e dano persistente de sangramento dobrado. Elevado em 1 círculo, o dano de vazio aumenta em 1d4 e o sangramento persistente aumenta em 1.",
+  },
+  "ancestral-memories": {
+    range: "18 m",
+    targets: "Tu ou um inimigo",
+    duration: "Até ao fim do teu turno",
+    cost: "1 Ponto de Foco",
+    description: "As memórias de feiticeiros ancestrais fortalecem a tua magia. Recebes +1 de bónus de estado à próxima jogada de ataque mágico que fizeres, ou o inimigo escolhido sofre –1 de penalidade de estado ao próximo salvamento contra um dos teus feitiços. Elevado ao 5.º círculo, o modificador passa a +2/–2; ao 8.º círculo, passa a +3/–3.",
+  },
+  "daze": {
+    range: "18 m",
+    targets: "1 criatura",
+    savingThrow: "Vontade básico",
+    description: "Um choque mental causa 1d6 de dano mental. Numa falha crítica no salvamento, o alvo também fica atordoado 1.",
+  },
+  "figment": {
+    range: "9 m",
+    duration: "Sustentado",
+    description: "Criar um som simples ou uma imagem ilusória rudimentar. Ao conjurares ou sustentares o feitiço, podes tentar Criar uma Distração com a ilusão, recebendo +2 de bónus de circunstância ao teste de Dissimulação.",
+  },
+  "light": {
+    range: "36 m",
+    targets: "1 objeto",
+    duration: "Até às próximas preparações diárias",
+    description: "O objeto emite luz brilhante num raio de 6 m e luz fraca nos 6 m seguintes. Podes Sustentar o Feitiço para mover a luz até 18 m.",
+  },
+  "prestidigitation": {
+    range: "3 m",
+    duration: "Sustentado",
+    description: "Produzes efeitos mágicos simples: podes cozinhar, aquecer ou temperar uma pequena porção de material, erguer um objeto leve, criar um objeto frágil e temporário ou limpar, colorir e sujar objetos.",
+  },
+  "telekinetic-projectile": {
+    range: "9 m",
+    targets: "1 criatura",
+    attack: true,
+    description: "Arremessas telecineticamente um objeto solto de Volume leve ou inferior e fazes um ataque mágico contra a CA do alvo. Se acertares, causas 2d6 de dano contundente, perfurante ou cortante, conforme o objeto.",
+  },
+  "charm": {
+    range: "9 m",
+    targets: "1 criatura",
+    savingThrow: "Vontade",
+    duration: "1 hora",
+    description: "Sucesso crítico: o alvo percebe a tentativa e fica inalterado. Sucesso: fica inalterado e pensa que a magia foi inofensiva. Falha: a atitude do alvo torna-se amigável; se já fosse amigável, torna-se prestável. Falha crítica: torna-se prestável. O feitiço termina se tu ou os teus aliados agirem hostilmente contra o alvo.",
+  },
+  "fear": {
+    range: "9 m",
+    targets: "1 criatura",
+    savingThrow: "Vontade",
+    description: "Sucesso crítico: sem efeito. Sucesso: assustado 1. Falha: assustado 2. Falha crítica: assustado 3 e em fuga durante 1 rodada.",
+  },
+  "soothe": {
+    range: "9 m",
+    targets: "1 criatura voluntária",
+    duration: "1 minuto",
+    description: "O alvo recupera 1d10+4 PV e recebe +2 de bónus de estado aos salvamentos contra efeitos mentais durante a duração.",
+  },
+  "counter-performance": {
+    trigger: "Tu ou um aliado a até 18 m faz um salvamento contra um efeito auditivo ou visual",
+    area: "Emanação de 18 m",
+    cost: "1 Ponto de Foco",
+    description: "Fazes um teste de Performance apropriado ao efeito que desencadeou o feitiço. As criaturas aliadas na área podem usar o melhor resultado entre o seu salvamento e o teu teste de Performance.",
+  },
+  "courageous-anthem": {
+    area: "Emanação de 18 m",
+    targets: "Tu e os aliados na área",
+    duration: "1 rodada",
+    description: "Inspiras a ti e aos teus aliados com palavras ou música. Os aliados na área recebem +1 de bónus de estado nas jogadas de ataque, jogadas de dano e salvamentos contra efeitos de medo.",
+  },
+  "lingering-composition-spell": {
+    requirements: "A tua próxima ação é Conjurar um Feitiço de composição com duração de 1 rodada",
+    cost: "1 Ponto de Foco",
+    description: "Fazes um teste de Performance contra uma CD definida pelo Mestre para prolongar o efeito da composição. Com sucesso crítico, dura 4 rodadas; com sucesso, dura 3 rodadas; em caso de falha, dura 1 rodada e não gastas o Ponto de Foco usado para a conjurar.",
+  },
+};

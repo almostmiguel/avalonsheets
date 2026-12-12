@@ -1,3 +1,22 @@
+export const grantedActionDefinitions = {
+  "rage": {
+    "name": "F\u00FAria",
+    "traits": [
+      "barbarian",
+      "concentrate",
+      "emotion",
+      "mental"
+    ],
+    "sourceName": "Rage",
+    "actionType": "one",
+    "description": "Requisito: Você não está fatigado nem em Fúria.\n\nVocê canaliza a sua fúria interior e começa a enfurecer-se. Recebe PV temporários iguais ao seu nível mais o modificador de Constituição. Enquanto está em Fúria:\n- Causa 2 de dano adicional com Golpes corpo a corpo. Esse dano adicional é reduzido à metade se a arma ou o ataque desarmado for Ágil.\n- Não pode usar ações com o traço Concentração, salvo se também tiverem o traço Fúria. Pode Procurar enquanto está em Fúria.\n\nA Fúria dura 1 minuto, até ficar inconsciente ou até o encontro terminar, o que ocorrer primeiro. Não pode encerrá-la voluntariamente. Quando termina, perde os PV temporários restantes e não pode voltar a recebê-los usando a ação Fúria durante 1 minuto."
+  }
+};
+
+export const grantedAttackDefinitions = {
+  'tiger-claw': { key: 'tiger-claw', itemKey: 'tiger-claw', requires: 'tigerStanceActive' },
+};
+
 const longActivities = new Set(['Identificar Alquimia', 'Reparar', 'Identificar Magia', 'Aprender uma Magia', 'Tratar Ferimentos', 'Tratar Doença', 'Decifrar Escrita', 'Subsistir', 'Reunir Informação']);
 const makeActions = rows => rows
   .map(([name, actionType, description]) => ({ name, actionType: longActivities.has(name) ? 'activity' : actionType, description }))
@@ -38,7 +57,7 @@ export const actionCategories = [
       ['Espremer-se', 'one', 'Contorce-se para atravessar um espaço excecionalmente apertado.'],
       ['Recordar Conhecimento', 'one', 'Faz um teste de perícia para recordar informação sobre um tema.'],
       ['Escalar', 'one', 'Avança por uma superfície vertical com um teste de Atletismo.'],
-      ['Arrombar', 'one', 'Força uma porta, janela ou outro obstáculo com Atletismo.'],
+      ['Forçar Abertura', 'one', 'Força uma porta, janela ou outro obstáculo com Atletismo.'],
       ['Agarrar', 'one', 'Tenta agarrar uma criatura usando Atletismo contra a sua CD de Fortitude.'],
       ['Salto em Altura', 'two', 'Salta verticalmente para alcançar uma plataforma ou ultrapassar um obstáculo.'],
       ['Salto em Comprimento', 'two', 'Corre e salta horizontalmente para atravessar uma distância ou obstáculo.'],
